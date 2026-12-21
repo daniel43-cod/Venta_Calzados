@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+/* Paleta y tipografía aprobadas en los bocetos (docs/README.md, Estilo visual). */
+@theme {
+  --color-tinta: #1A1714;
+  --color-espresso: #2B1F17;
+  --color-cafe: #4A3426;
+  --color-dorado: #B8862B;
+  --color-dorado-oscuro: #8A6116;
+  --color-dorado-claro: #E3C27F;
+  --color-crema: #F3EBDD;
+  --color-hueso: #FAF8F4;
+  --color-borde: #E5E0D8;
+  --color-gris: #6B645C;
+  --color-arena: #C9B79A;
+
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-serif: "Fraunces", Georgia, serif;
+}
+
+body {
+  @apply bg-hueso text-tinta font-sans antialiased;
+}

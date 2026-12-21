@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Zapateria.Domain/Zapateria.Domain.csproj" />
+    <Project Path="src/Zapateria.Application/Zapateria.Application.csproj" />
+    <Project Path="src/Zapateria.Infrastructure/Zapateria.Infrastructure.csproj" />
+    <Project Path="src/Zapateria.Api/Zapateria.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Zapateria.Tests/Zapateria.Tests.csproj" />
+  </Folder>
+</Solution>

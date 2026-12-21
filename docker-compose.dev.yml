@@ -1,0 +1,16 @@
+# Solo para desarrollo local: PostgreSQL en el puerto 5432 de tu PC.
+services:
+  db:
+    image: postgres:17
+    container_name: zapateria-db
+    environment:
+      POSTGRES_DB: zapateria
+      POSTGRES_USER: zapateria
+      POSTGRES_PASSWORD: zapateria_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - zapateria-db-data:/var/lib/postgresql/data
+
+volumes:
+  zapateria-db-data:
