@@ -19,7 +19,7 @@ jobs:
           global-json-file: backend/global.json
       - run: dotnet restore Zapateria.slnx
       - run: dotnet build Zapateria.slnx --no-restore -c Release
-      - run: dotnet test Zapateria.slnx --no-build -c Release
+      - run: dotnet test --solution Zapateria.slnx --no-build -c Release
 
   frontend:
     runs-on: ubuntu-latest
