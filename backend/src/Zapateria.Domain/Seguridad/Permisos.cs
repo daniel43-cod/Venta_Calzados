@@ -1,8 +1,26 @@
 namespace Zapateria.Domain.Seguridad;
 
+/// <summary>Módulos con los que el panel agrupa los permisos.</summary>
+public static class ModulosPermiso
+{
+    public const string Seguridad = "Seguridad";
+    public const string Catalogo = "Catálogo";
+    public const string Inventario = "Inventario";
+    public const string Compras = "Compras";
+    public const string Ventas = "Ventas";
+    public const string Reportes = "Reportes";
+    public const string Pedidos = "Pedidos";
+    public const string Reservas = "Reservas";
+    public const string Envios = "Envíos";
+    public const string Ofertas = "Ofertas";
+}
+
+/// <summary>Un permiso del catálogo, tal como se copia a la tabla <c>permisos</c>.</summary>
+public sealed record DefinicionPermiso(string Codigo, string Modulo, string Descripcion);
+
 /// <summary>
 /// Catálogo fijo de permisos. Solo se agregan programando una función nueva.
-/// Al iniciar, la API los inserta en la tabla "permisos" para poder listarlos
+/// Al iniciar, la API copia <see cref="Catalogo"/> a la tabla "permisos" para poder listarlos
 /// y asignarlos a roles desde el panel.
 /// </summary>
 public static class Permisos
@@ -30,14 +48,35 @@ public static class Permisos
     public const string EnviosGestionar = "envios.gestionar";
     public const string OfertasGestionar = "ofertas.gestionar";
 
-    public static IReadOnlyList<string> Todos { get; } =
+    public static IReadOnlyList<DefinicionPermiso> Catalogo { get; } =
     [
-        UsuariosGestionar, RolesGestionar,
-        ProductosVer, ProductosGestionar,
-        InventarioVer, InventarioAjustar,
-        ComprasGestionar,
-        VentasCrear, VentasVer, VentasAnular,
-        ReportesVer,
-        PedidosGestionar, ReservasCrear, EnviosGestionar, OfertasGestionar,
+        new(UsuariosGestionar, ModulosPermiso.Seguridad, "Crear, editar, activar y desactivar usuarios, y restablecer sus contraseñas"),
+        new(RolesGestionar, ModulosPermiso.Seguridad, "Crear, editar, activar y desactivar roles, y asignarles permisos"),
+        new(ProductosVer, ModulosPermiso.Catalogo, "Ver productos, variantes y precios"),
+        new(ProductosGestionar, ModulosPermiso.Catalogo, "Crear, editar y publicar productos, y fijar precios"),
+        new(InventarioVer, ModulosPermiso.Inventario, "Ver existencias y movimientos de inventario"),
+        new(InventarioAjustar, ModulosPermiso.Inventario, "Registrar ajustes de inventario (conteos y mermas)"),
+        new(ComprasGestionar, ModulosPermiso.Compras, "Registrar compras a proveedores y gestionar proveedores"),
+        new(VentasCrear, ModulosPermiso.Ventas, "Registrar ventas en el punto de venta"),
+        new(VentasVer, ModulosPermiso.Ventas, "Ver ventas y su detalle"),
+        new(VentasAnular, ModulosPermiso.Ventas, "Anular ventas y registrar devoluciones"),
+        new(ReportesVer, ModulosPermiso.Reportes, "Ver reportes"),
+        new(PedidosGestionar, ModulosPermiso.Pedidos, "Ver pedidos en línea y cambiar su estado"),
+        new(ReservasCrear, ModulosPermiso.Reservas, "Crear reservas para recoger en tienda"),
+        new(EnviosGestionar, ModulosPermiso.Envios, "Gestionar empresas, zonas y tarifas de envío, y conciliar depósitos"),
+        new(OfertasGestionar, ModulosPermiso.Ofertas, "Crear y gestionar ofertas"),
     ];
+
+    public static IReadOnlyList<string> Todos { get; } = Catalogo.Select(p => p.Codigo).ToArray();
+
+    /// <summary>
+    /// Permisos que solo puede tener el rol Administrador (el superadministrador los tiene siempre).
+    /// Ningún rol normal puede recibirlos: así nadie de nivel normal gestiona usuarios ni se sube de nivel.
+    /// </summary>
+    public static IReadOnlySet<string> ExclusivosDeAdministracion { get; } =
+        new HashSet<string>(StringComparer.Ordinal) { UsuariosGestionar, RolesGestionar };
+
+    private static readonly HashSet<string> CodigosValidos = new(Todos, StringComparer.Ordinal);
+
+    public static bool Existe(string codigo) => CodigosValidos.Contains(codigo);
 }
