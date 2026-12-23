@@ -22,7 +22,7 @@ Ver [docs/README.md](docs/README.md): requisitos, modelo de datos, pantallas, ba
 ## Levantar el entorno local
 
 ```bash
-# 1. Base de datos PostgreSQL en Docker
+# 1. Base de datos PostgreSQL en Docker (puerto 5433)
 docker compose -f docker-compose.dev.yml up -d
 
 # 2. Backend (http://localhost:5080, documentación de la API en /scalar)
