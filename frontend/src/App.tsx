@@ -1,17 +1,32 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
-import { AdminLayout } from './features/admin/AdminLayout.tsx'
-import { PuntoDeVenta } from './features/admin/PuntoDeVenta.tsx'
-import { TiendaInicio } from './features/tienda/TiendaInicio.tsx'
+import { Cargando } from './components/ui/Cargando.tsx'
+import { RutaProtegida } from './features/sesion/RutaProtegida.tsx'
+
+// Carga diferida: la tienda no descarga el panel y viceversa.
+const TiendaInicio = lazy(() => import('./features/tienda/TiendaInicio.tsx').then((m) => ({ default: m.TiendaInicio })))
+const PaginaInicioSesion = lazy(() => import('./features/sesion/PaginaInicioSesion.tsx').then((m) => ({ default: m.PaginaInicioSesion })))
+const AdminLayout = lazy(() => import('./features/admin/AdminLayout.tsx').then((m) => ({ default: m.AdminLayout })))
+const InicioPanel = lazy(() => import('./features/admin/InicioPanel.tsx').then((m) => ({ default: m.InicioPanel })))
+const MiCuenta = lazy(() => import('./features/mi-cuenta/MiCuenta.tsx').then((m) => ({ default: m.MiCuenta })))
+const NoEncontrada = lazy(() => import('./features/admin/NoEncontrada.tsx').then((m) => ({ default: m.NoEncontrada })))
 
 export function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<TiendaInicio />} />
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route path="punto-de-venta" element={<PuntoDeVenta />} />
-        </Route>
-      </Routes>
+      <Suspense fallback={<Cargando pantallaCompleta />}>
+        <Routes>
+          <Route path="/" element={<TiendaInicio />} />
+          <Route path="/admin/iniciar-sesion" element={<PaginaInicioSesion />} />
+          <Route path="/admin" element={<RutaProtegida />}>
+            <Route element={<AdminLayout />}>
+              <Route index element={<InicioPanel />} />
+              <Route path="mi-cuenta" element={<MiCuenta />} />
+              <Route path="*" element={<NoEncontrada />} />
+            </Route>
+          </Route>
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   )
 }

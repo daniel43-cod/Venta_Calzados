@@ -1,14 +1,16 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { App } from './App.tsx'
+import { clienteConsultas } from './lib/clienteConsultas.ts'
+import { conectarSesionConApi } from './features/sesion/servicioSesion.ts'
 import './index.css'
 
-const queryClient = new QueryClient()
+conectarSesionConApi()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={clienteConsultas}>
       <App />
     </QueryClientProvider>
   </StrictMode>,
