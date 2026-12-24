@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Zapateria.Application.Usuarios;
 using Zapateria.Application.Usuarios.Autenticacion;
 using Zapateria.Application.Usuarios.Gestion;
+using Zapateria.Application.Usuarios.Recuperacion;
 using Zapateria.Application.Usuarios.Roles;
 
 namespace Zapateria.Application;
@@ -42,6 +43,9 @@ public static class DependencyInjection
         services.AddScoped<ActualizarRol>();
         services.AddScoped<CambiarEstadoRol>();
         services.AddSingleton<ListarPermisos>();
+
+        // Recuperación del superadmin (solo desde el comando de servidor).
+        services.AddScoped<RestablecerSuperadmin>();
 
         return services;
     }

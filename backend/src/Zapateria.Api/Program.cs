@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Scalar.AspNetCore;
 using Serilog;
+using Zapateria.Api.Comandos;
 using Zapateria.Api.Comun;
 using Zapateria.Api.Seguridad;
 using Zapateria.Application;
@@ -32,6 +33,12 @@ var app = builder.Build();
 
 await app.Services.InicializarSeguridadAsync(app.Lifetime.ApplicationStopping);
 
+// Comando de servidor: corre, informa y termina sin levantar el servidor web.
+if (ComandoRestablecerSuperadmin.SePidio(args))
+{
+    return await ComandoRestablecerSuperadmin.EjecutarAsync(app.Services, app.Lifetime.ApplicationStopping);
+}
+
 app.UseExceptionHandler();
 app.UseStatusCodePages();   // 401/403/404 sin cuerpo también responden con ProblemDetails
 app.UseEncabezadosSeguridad(app.Environment);
@@ -55,6 +62,7 @@ app.MapGet("/api/salud", () => Results.Ok(new { estado = "ok" })).AllowAnonymous
 app.MapControllers();
 
 await app.RunAsync();
+return 0;
 
 /// <summary>Visible para las pruebas de integración (WebApplicationFactory).</summary>
 public partial class Program;
