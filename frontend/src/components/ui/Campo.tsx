@@ -53,14 +53,23 @@ export function Campo({ etiqueta, error, ayuda, icono: Icono, accesorio, id, cla
   )
 }
 
-type PropsContrasena = Omit<Props, 'type' | 'accesorio' | 'icono'>
+type PropsContrasena = Omit<Props, 'type' | 'accesorio' | 'icono'> & {
+  /** Para mostrarla desde fuera (por ejemplo, al generarla). Sin esto, el campo decide solo. */
+  visible?: boolean
+  alCambiarVisible?: (visible: boolean) => void
+}
 
 /**
  * Campo de contraseña con candado, botón para mostrarla u ocultarla y aviso de mayúsculas activadas
  * (evita intentos fallidos que terminan en bloqueo).
  */
-export function CampoContrasena({ ayuda, onKeyDown, onKeyUp, ...props }: PropsContrasena) {
-  const [visible, setVisible] = useState(false)
+export function CampoContrasena({ ayuda, onKeyDown, onKeyUp, visible: visibleExterno, alCambiarVisible, ...props }: PropsContrasena) {
+  const [visibleInterno, setVisibleInterno] = useState(false)
+  const visible = visibleExterno ?? visibleInterno
+  const setVisible = (valor: boolean) => {
+    setVisibleInterno(valor)
+    alCambiarVisible?.(valor)
+  }
   const [mayusculas, setMayusculas] = useState(false)
   const Icono = visible ? EyeOff : Eye
 
@@ -89,7 +98,7 @@ export function CampoContrasena({ ayuda, onKeyDown, onKeyUp, ...props }: PropsCo
       accesorio={
         <button
           type="button"
-          onClick={() => setVisible((v) => !v)}
+          onClick={() => setVisible(!visible)}
           aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
           aria-pressed={visible}
           className="flex size-11 cursor-pointer items-center justify-center rounded-[10px] text-dorado-oscuro focus-visible:outline-2 focus-visible:outline-dorado"

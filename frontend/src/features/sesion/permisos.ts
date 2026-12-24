@@ -8,3 +8,6 @@ export const Permisos = {
 } as const
 
 export type Permiso = (typeof Permisos)[keyof typeof Permisos]
+
+/** Solo el rol Administrador puede tenerlos (Permisos.ExclusivosDeAdministracion en la API). */
+export const EXCLUSIVOS_DE_ADMINISTRACION: readonly string[] = [Permisos.UsuariosGestionar, Permisos.RolesGestionar]

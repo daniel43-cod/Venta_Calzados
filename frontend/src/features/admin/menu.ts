@@ -1,5 +1,7 @@
-import { House, type LucideIcon } from 'lucide-react'
-import type { Permiso } from '../sesion/permisos.ts'
+import { House, UsersRound, type LucideIcon } from 'lucide-react'
+import { Permisos, type Permiso } from '../sesion/permisos.ts'
+
+export const RUTA_INICIO_PANEL = '/admin'
 
 export type OpcionMenu = {
   texto: string
@@ -18,6 +20,10 @@ export type GrupoMenu = { titulo: string; opciones: readonly OpcionMenu[] }
 export const MENU: readonly GrupoMenu[] = [
   {
     titulo: 'Vender',
-    opciones: [{ texto: 'Inicio', ruta: '/admin', icono: House }],
+    opciones: [{ texto: 'Inicio', ruta: RUTA_INICIO_PANEL, icono: House }],
+  },
+  {
+    titulo: 'Administración',
+    opciones: [{ texto: 'Usuarios', ruta: '/admin/usuarios', icono: UsersRound, permisos: [Permisos.UsuariosGestionar, Permisos.RolesGestionar] }],
   },
 ]

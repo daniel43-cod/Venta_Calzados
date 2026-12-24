@@ -8,15 +8,15 @@ import { Boton } from '../../components/ui/Boton.tsx'
 import { CampoContrasena } from '../../components/ui/Campo.tsx'
 import { Cargando } from '../../components/ui/Cargando.tsx'
 import { Tarjeta } from '../../components/ui/Tarjeta.tsx'
-import { api, ErrorApi, mensajeDeError } from '../../lib/api.ts'
+import { api, mensajeDeError } from '../../lib/api.ts'
 import { marcarErroresDelServidor } from '../../lib/formularios.ts'
 import { EncabezadoPagina } from '../admin/EncabezadoPagina.tsx'
 import { usePerfil } from '../sesion/perfil.ts'
 import type { PerfilUsuario } from '../sesion/tipos.ts'
 import { esquemaCambioContrasena, type DatosCambioContrasena } from './esquemas.ts'
 
-const CODIGO_CONTRASENA_ACTUAL_INCORRECTA = 'sesion.contrasena_actual_incorrecta'
 const CAMPOS_DEL_SERVIDOR = ['contrasenaActual', 'contrasenaNueva'] as const
+const CAMPOS_POR_CODIGO = { 'sesion.contrasena_actual_incorrecta': 'contrasenaActual' } as const
 
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
@@ -51,6 +51,7 @@ function CambiarContrasena() {
     formState: { errors },
   } = useForm<DatosCambioContrasena>({ resolver: zodResolver(esquemaCambioContrasena) })
 
+  const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
   const cambio = useMutation({
     mutationFn: ({ contrasenaActual, contrasenaNueva }: DatosCambioContrasena) =>
       api<void>('/autenticacion/contrasena', { metodo: 'PUT', cuerpo: { contrasenaActual, contrasenaNueva } }),
@@ -59,26 +60,22 @@ function CambiarContrasena() {
       setCambiada(true)
     },
     onError: (error) => {
-      if (error instanceof ErrorApi && error.codigo === CODIGO_CONTRASENA_ACTUAL_INCORRECTA) {
-        setError('contrasenaActual', { message: error.message }, { shouldFocus: true })
-        return
-      }
-      marcarErroresDelServidor(error, CAMPOS_DEL_SERVIDOR, setError)
+      const enCampos = marcarErroresDelServidor(error, setError, { campos: CAMPOS_DEL_SERVIDOR, camposPorCodigo: CAMPOS_POR_CODIGO })
+      if (!enCampos) setErrorGeneral(mensajeDeError(error))
     },
   })
 
   const enviar = handleSubmit((datos) => {
     setCambiada(false)
+    setErrorGeneral(null)
     cambio.mutate(datos)
   })
-  const errorGeneral =
-    cambio.isError && !(cambio.error instanceof ErrorApi && (cambio.error.codigo === CODIGO_CONTRASENA_ACTUAL_INCORRECTA || Object.keys(cambio.error.errores).length > 0))
 
   return (
     <Tarjeta titulo="Cambiar mi contraseña" icono={KeyRound}>
       <form onSubmit={enviar} noValidate className="flex flex-col gap-4">
         {cambiada && <Aviso tono="exito">Listo, tu contraseña cambió. Se cerró tu sesión en los demás equipos.</Aviso>}
-        {errorGeneral && <Aviso tono="error">{mensajeDeError(cambio.error)}</Aviso>}
+        {errorGeneral && <Aviso tono="error">{errorGeneral}</Aviso>}
         <CampoContrasena etiqueta="Contraseña actual" autoComplete="current-password" error={errors.contrasenaActual?.message} {...register('contrasenaActual')} />
         <CampoContrasena
           etiqueta="Contraseña nueva"

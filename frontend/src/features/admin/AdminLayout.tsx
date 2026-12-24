@@ -5,8 +5,9 @@ import { tieneAlguno, usePerfil } from '../sesion/perfil.ts'
 import { RUTA_INICIO_SESION } from '../sesion/RutaProtegida.tsx'
 import { cerrarSesion } from '../sesion/servicioSesion.ts'
 import type { PerfilUsuario } from '../sesion/tipos.ts'
+import { Notificaciones } from '../../components/ui/Notificaciones.tsx'
 import { AvisoSinConexion } from './AvisoSinConexion.tsx'
-import { MENU, type GrupoMenu } from './menu.ts'
+import { MENU, RUTA_INICIO_PANEL, type GrupoMenu } from './menu.ts'
 
 function gruposVisibles(perfil: PerfilUsuario | undefined): GrupoMenu[] {
   return MENU.map((grupo) => ({
@@ -100,7 +101,7 @@ export function AdminLayout() {
                 <NavLink
                   key={ruta}
                   to={ruta}
-                  end
+                  end={ruta === RUTA_INICIO_PANEL}
                   onClick={cerrarMenu}
                   className={({ isActive }) =>
                     `group flex h-11 items-center gap-3 rounded-[10px] px-3 no-underline ${
@@ -137,6 +138,7 @@ export function AdminLayout() {
           <Outlet />
         </main>
       </div>
+      <Notificaciones />
     </div>
   )
 }
