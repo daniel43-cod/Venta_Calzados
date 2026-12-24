@@ -13,11 +13,33 @@
   --color-borde: #E5E0D8;
   --color-gris: #6B645C;
   --color-arena: #C9B79A;
+  --color-campo: #FBF9F5;      /* fondo de campos de formulario */
+  --color-borde-suave: #EFEAE2; /* borde de tarjetas */
 
   --font-sans: "Inter", system-ui, sans-serif;
   --font-serif: "Fraunces", Georgia, serif;
 }
 
 body {
-  @apply bg-hueso text-tinta font-sans antialiased;
+  @apply bg-white text-tinta font-sans antialiased;
+}
+
+/* Entrada suave de formularios; solo se usa con motion-safe (respeta "reducir movimiento"). */
+@theme {
+  --animate-aparecer: aparecer 450ms ease-out both;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Fondo de cuero oscuro: degradado cálido de tinta a café con un brillo dorado tenue. */
+@utility fondo-cuero {
+  background:
+    radial-gradient(circle at 85% 8%, rgb(184 134 43 / 0.2), transparent 42%),
+    radial-gradient(circle at 10% 95%, rgb(74 52 38 / 0.55), transparent 50%),
+    linear-gradient(160deg, #1A1714 0%, #231A14 55%, #3A291E 100%);
 }

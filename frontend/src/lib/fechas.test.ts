@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest'
+import { fechaLarga, saludo } from './fechas.ts'
+
+// Guatemala está en UTC-6 todo el año: las 14:00 UTC son las 08:00 allá.
+describe('saludo', () => {
+  it.each([
+    ['2026-12-24T06:00:00Z', 'Buenos días'], // 00:00 en Guatemala
+    ['2026-12-24T17:59:00Z', 'Buenos días'], // 11:59
+    ['2026-12-24T18:00:00Z', 'Buenas tardes'], // 12:00
+    ['2026-12-25T00:59:00Z', 'Buenas tardes'], // 18:59
+    ['2026-12-25T01:00:00Z', 'Buenas noches'], // 19:00
+  ])('a las %s UTC dice "%s"', (instante, esperado) => {
+    expect(saludo(new Date(instante))).toBe(esperado)
+  })
+})
+
+describe('fechaLarga', () => {
+  it('usa la fecha de Guatemala aunque en UTC ya sea otro día', () => {
+    expect(fechaLarga(new Date('2026-12-25T03:00:00Z'))).toContain('24 de diciembre')
+  })
+})

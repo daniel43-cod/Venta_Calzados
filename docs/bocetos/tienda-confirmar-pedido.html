@@ -1,0 +1,60 @@
+<!doctype html><html><!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tienda: confirmar pedido</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<head>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8A6116}a:hover{color:#4A3426}
+</style>
+</head>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; font-family: Inter, system-ui, sans-serif; color: #1A1714; background: #FFFFFF; font-size: 13px">
+  <header style="height: 56px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid #E5E0D8">
+    <a href="TiendaProducto.dc.html" aria-label="Volver" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #1A1714"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-size: 20px; font-weight: 600">Confirmar pedido</h1>
+  </header>
+  <div style="flex: 1; min-height: 0; overflow: hidden; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+    <div role="radiogroup" aria-label="Forma de entrega" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <button type="button" role="radio" aria-checked="true" style="min-height: 52px; border: 2px solid #1A1714; border-radius: 10px; background: #F3EBDD; font-family: inherit; font-size: 13px; font-weight: 600">Envío a domicilio<br><span style="font-weight: 400; font-size: 11px">Pago contra entrega</span></button>
+      <button type="button" role="radio" aria-checked="false" style="min-height: 52px; border: 1px solid #D6CFC4; border-radius: 10px; background: #FFFFFF; font-family: inherit; font-size: 13px">Recoger en tienda<br><span style="font-size: 11px; color: #6B645C">Apartado 24 horas</span></button>
+    </div>
+    <div style="display: flex; gap: 8px">
+      <a href="#" style="flex: 1; height: 44px; border: 1px solid #D6CFC4; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #1A1714; text-decoration: none; font-weight: 600">Continuar con Google</a>
+      <a href="#" style="flex: 1; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; text-decoration: none; font-weight: 600">Seguir como invitado</a>
+    </div>
+    <label style="display: flex; flex-direction: column; gap: 4px; font-weight: 600">Nombre completo *<input type="text" style="height: 42px; border: 1px solid #D6CFC4; border-radius: 8px; padding: 0 10px; font-family: inherit"></label>
+    <label style="display: flex; flex-direction: column; gap: 4px; font-weight: 600">Teléfono *<input type="tel" style="height: 42px; border: 1px solid #D6CFC4; border-radius: 8px; padding: 0 10px; font-family: inherit"></label>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <label style="display: flex; flex-direction: column; gap: 4px; font-weight: 600">Departamento *<select style="height: 42px; border: 1px solid #D6CFC4; border-radius: 8px; padding: 0 8px; font-family: inherit"><option>Alta Verapaz</option></select></label>
+      <label style="display: flex; flex-direction: column; gap: 4px; font-weight: 600">Municipio *<select style="height: 42px; border: 1px solid #D6CFC4; border-radius: 8px; padding: 0 8px; font-family: inherit"><option>Cobán</option></select></label>
+    </div>
+    <label style="display: flex; flex-direction: column; gap: 4px; font-weight: 600">Dirección *<input type="text" style="height: 42px; border: 1px solid #D6CFC4; border-radius: 8px; padding: 0 10px; font-family: inherit"></label>
+    <label style="display: flex; align-items: center; gap: 10px; min-height: 44px"><input type="checkbox" checked style="width: 20px; height: 20px">Enviarme el comprobante por WhatsApp</label>
+    <div style="background: #FAF8F4; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; justify-content: space-between"><span>Runner X · Negro · 9</span><span>Q405.00</span></div>
+      <div style="display: flex; justify-content: space-between"><span>Envío Forza (Regional)</span><span>[COSTO]</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: 700; padding-top: 6px; border-top: 1px solid #E5E0D8"><span>Total a pagar al recibir</span><span>[TOTAL]</span></div>
+    </div>
+  </div>
+  <div style="flex-shrink: 0; padding: 12px 16px 20px; border-top: 1px solid #E5E0D8">
+    <button type="button" style="width: 100%; height: 52px; border: 0; border-radius: 10px; background: #1A1714; color: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 600">Confirmar pedido</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
+</html>

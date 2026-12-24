@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UserSecretsId>262c93e0-afcc-4464-8f03-ed3ba36d112d</UserSecretsId>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Zapateria.Application\Zapateria.Application.csproj" />
     <ProjectReference Include="..\Zapateria.Infrastructure\Zapateria.Infrastructure.csproj" />

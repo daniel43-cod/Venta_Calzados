@@ -6,9 +6,15 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Zapateria.Domain\Zapateria.Domain.csproj" />
     <ProjectReference Include="..\..\src\Zapateria.Application\Zapateria.Application.csproj" />
+    <ProjectReference Include="..\..\src\Zapateria.Infrastructure\Zapateria.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Zapateria.Api\Zapateria.Api.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- xunit.v3 corre sobre Microsoft.Testing.Platform (ver "test" en global.json) -->
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
+    <PackageReference Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageReference Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
   <ItemGroup>
