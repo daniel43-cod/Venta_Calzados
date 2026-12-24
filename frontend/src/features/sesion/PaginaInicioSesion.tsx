@@ -10,18 +10,11 @@ import { Cargando } from '../../components/ui/Cargando.tsx'
 import { mensajeDeError } from '../../lib/api.ts'
 import { fechaLarga, saludo } from '../../lib/fechas.ts'
 import { useAlmacenSesion } from './almacenSesion.ts'
+import { destinoSeguro } from './destinoSeguro.ts'
 import { esquemaInicioSesion, type DatosFormularioInicioSesion } from './esquemas.ts'
 import { IlustracionZapato } from './IlustracionZapato.tsx'
 import { useRestaurarSesion } from './RutaProtegida.tsx'
 import { iniciarSesion } from './servicioSesion.ts'
-
-const RUTA_PANEL = '/admin'
-
-/** Solo se regresa a rutas del panel: evita redirigir a otro sitio con un enlace manipulado. */
-function destinoSeguro(estado: unknown): string {
-  const desde = (estado as { desde?: unknown } | null)?.desde
-  return typeof desde === 'string' && desde.startsWith(`${RUTA_PANEL}/`) ? desde : RUTA_PANEL
-}
 
 function Monograma({ tamano }: { tamano: 'grande' | 'pequeno' }) {
   const clases = tamano === 'grande' ? 'size-14 text-3xl' : 'size-10.5 text-[22px]'
