@@ -64,4 +64,16 @@ public class CodigoBarrasTests
     {
         Assert.False(CodigoBarras.EsValido(codigo));
     }
+
+    [Theory]
+    [InlineData("2000000000015", true)] // el primero que genera el sistema
+    [InlineData(" 2000000000015 ", true)]
+    [InlineData("2000000000016", false)] // verificador incorrecto
+    [InlineData("4006381333931", false)] // EAN-13 de fábrica
+    [InlineData("20000000", false)] // empieza con 2 pero no es EAN-13
+    [InlineData(null, false)]
+    public void Reconoce_los_codigos_que_genera_el_sistema(string? codigo, bool esperado)
+    {
+        Assert.Equal(esperado, CodigoBarras.EsInterno(codigo));
+    }
 }

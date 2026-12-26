@@ -37,6 +37,20 @@ public sealed class ProductosController : ControllerBase
         [FromQuery] ConsultaCodigoPropuesto consulta, [FromServices] ProponerCodigoProducto caso, CancellationToken cancellationToken) =>
         Ok(await caso.EjecutarAsync(consulta, cancellationToken));
 
+    /// <summary>
+    /// Un EAN-13 interno (prefijo 2) libre, para el botón "Generar" al crear un producto. Es POST porque gasta un
+    /// número de la secuencia; no queda guardado en ninguna variante hasta que se crea el producto.
+    /// </summary>
+    [HttpPost("codigos-barras-generados")]
+    [ExigePermiso(Permisos.ProductosGestionar)]
+    [ProducesResponseType<CodigoBarrasGenerado>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GenerarCodigoLibre([FromServices] GestionVariantes caso, CancellationToken cancellationToken)
+    {
+        var resultado = await caso.GenerarCodigoLibreAsync(cancellationToken);
+        return resultado.EsExito ? Ok(resultado.Valor) : this.Problema(resultado.Error);
+    }
+
     [HttpGet("{id:long}")]
     [ExigePermiso(Permisos.ProductosVer)]
     [ProducesResponseType<ProductoDetalle>(StatusCodes.Status200OK)]

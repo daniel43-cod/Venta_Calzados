@@ -76,6 +76,7 @@ describe('esquemaNuevoProducto', () => {
 
     expect(datos.tallas[0].codigoBarras).toBe('7501234567893')
     expect(esquemaNuevoProducto.parse(valido).tallas[1].codigoBarras).toBe('')
+    expect(datos.tallas[0].origenCodigoBarras).toBe('fabricante')
     expect(errores({ ...valido, tallas: [{ tallaId: 10, existenciaMinima: 1, codigoBarras: '7501234567890' }] })).toEqual([
       'tallas.0.codigoBarras',
     ])
@@ -127,7 +128,7 @@ describe('problemaDeImagen', () => {
 
 describe('formularioNuevoProducto', () => {
   it('arma el multipart con las tallas por índice y la foto', () => {
-    const tallas = [valido.tallas[0], { ...valido.tallas[1], codigoBarras: '7501234567893' }]
+    const tallas = [valido.tallas[0], { ...valido.tallas[1], codigoBarras: '2000000000015', origenCodigoBarras: 'generado' }]
     const formulario = formularioNuevoProducto(esquemaNuevoProducto.parse({ ...valido, pesoLb: '1.25', tallas }))
 
     expect(formulario.get('nombre')).toBe('Runner Xtreme')
@@ -139,7 +140,9 @@ describe('formularioNuevoProducto', () => {
     expect(formulario.get('tallas[0].tallaId')).toBe('10')
     expect(formulario.get('tallas[1].existenciaMinima')).toBe('3')
     expect(formulario.has('tallas[0].codigoBarras')).toBe(false)
-    expect(formulario.get('tallas[1].codigoBarras')).toBe('7501234567893')
+    expect(formulario.get('tallas[1].codigoBarras')).toBe('2000000000015')
+    expect(formulario.get('tallas[1].origenCodigoBarras')).toBe('generado')
+    expect(formulario.has('tallas[0].origenCodigoBarras')).toBe(false)
     expect((formulario.get('imagen') as File).name).toBe('foto.png')
   })
 

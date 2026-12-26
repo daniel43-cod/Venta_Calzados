@@ -53,3 +53,6 @@ export type ConsultaProductos = ConsultaListado & {
 }
 
 export type CodigoPropuesto = { codigo: string | null }
+
+/** Respuesta de POST /productos/codigos-barras-generados: un código interno libre para el botón "Generar". */
+export type CodigoBarrasGenerado = { codigo: string }

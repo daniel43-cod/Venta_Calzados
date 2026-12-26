@@ -68,6 +68,18 @@ public class SolicitudCrearProductoValidatorTests
         }
     }
 
+    [Theory]
+    [InlineData("2000000000015", OrigenCodigoBarras.Generado, true)]
+    [InlineData("4006381333931", OrigenCodigoBarras.Generado, false)]
+    [InlineData("4006381333931", OrigenCodigoBarras.Fabricante, true)]
+    [InlineData("2000000000015", OrigenCodigoBarras.Fabricante, true)]
+    public void Un_codigo_marcado_como_generado_debe_tener_la_forma_de_los_internos(string codigo, OrigenCodigoBarras origen, bool esperado)
+    {
+        var resultado = _validador.Validate(Solicitud(new TallaInicial(1, 1, codigo, origen)));
+
+        Assert.Equal(esperado, resultado.IsValid);
+    }
+
     [Fact]
     public void Un_codigo_de_fabrica_no_se_repite_en_dos_tallas()
     {

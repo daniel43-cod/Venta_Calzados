@@ -34,7 +34,11 @@ public sealed class VariantesNuevas(IZapateriaDbContext db, CodigosBarrasInterno
 
         var pedidas = tallas
             .DistinctBy(t => t.TallaId)
-            .Select(t => (Talla: encontradas[t.TallaId], t.ExistenciaMinima, CodigoFabrica: CodigoBarras.Normalizar(t.CodigoBarras)))
+            .Select(t => (
+                Talla: encontradas[t.TallaId],
+                t.ExistenciaMinima,
+                Traido: CodigoBarras.Normalizar(t.CodigoBarras),
+                Origen: t.OrigenCodigoBarras ?? OrigenCodigoBarras.Fabricante))
             .OrderBy(t => t.Talla.Numero)
             .ToList();
 
@@ -43,25 +47,26 @@ public sealed class VariantesNuevas(IZapateriaDbContext db, CodigosBarrasInterno
             return ErroresCatalogo.SkuRepetido(sku);
         }
 
-        var deFabrica = pedidas.Select(p => p.CodigoFabrica).OfType<string>().ToHashSet();
-        if (await CodigoEnUsoAsync(deFabrica, cancellationToken) is { } enUso)
+        // Los que llegan escritos: de fábrica o generados con "Generar" antes de guardar (aún no están en la base).
+        var traidos = pedidas.Select(p => p.Traido).OfType<string>().ToHashSet();
+        if (await CodigoEnUsoAsync(traidos, cancellationToken) is { } enUso)
         {
             return ErroresCatalogo.CodigoBarrasRepetido(enUso);
         }
 
         // Al final, para no gastar números de la secuencia si algo de lo anterior falla.
         var nuevas = new List<DatosVariante>(pedidas.Count);
-        var apartados = new HashSet<string>(deFabrica);
-        foreach (var (talla, existenciaMinima, codigoFabrica) in pedidas)
+        var apartados = new HashSet<string>(traidos);
+        foreach (var (talla, existenciaMinima, traido, origenTraido) in pedidas)
         {
-            var codigo = codigoFabrica ?? await codigosInternos.LibreAsync(apartados, cancellationToken);
+            var codigo = traido ?? await codigosInternos.LibreAsync(apartados, cancellationToken);
             if (codigo is null)
             {
                 return ErroresProductos.SinCodigosLibres;
             }
 
             apartados.Add(codigo);
-            var origen = codigoFabrica is null ? OrigenCodigoBarras.Generado : OrigenCodigoBarras.Fabricante;
+            var origen = traido is null ? OrigenCodigoBarras.Generado : origenTraido;
             nuevas.Add(new DatosVariante(
                 talla, Sku.Proponer(codigoProducto, talla.CodigoParaSku), codigo, origen, precio, existenciaMinima, Medidas.Ninguna));
         }

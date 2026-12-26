@@ -42,6 +42,10 @@ public static class CodigoBarras
         return sinVerificador + DigitoVerificadorEan13(sinVerificador);
     }
 
+    /// <summary>Si tiene la forma de los que genera el sistema: EAN-13 válido que empieza con el prefijo interno.</summary>
+    public static bool EsInterno(string? codigo) =>
+        Normalizar(codigo) is { } normalizado && normalizado[0] == PrefijoInterno && EsEan13Valido(normalizado);
+
     /// <summary>Si un código de 13 dígitos tiene bien su dígito verificador (sirve para avisar de un error al escribirlo).</summary>
     public static bool EsEan13Valido(string codigo) =>
         codigo.Length == LongitudEan13

@@ -95,9 +95,15 @@ public sealed record SolicitudProducto(
 
 /// <summary>
 /// Una talla con la que nace el producto y cuántos pares deben quedar antes de avisar que se acaba.
-/// El código de barras es el de fábrica, si la caja lo trae; sin él, el sistema genera uno interno.
+/// El código de barras es el de fábrica si la caja lo trae, o uno interno que se pidió con "Generar" antes de guardar
+/// (entonces su origen es <see cref="OrigenCodigoBarras.Generado"/>). Sin código, el sistema genera uno al guardar.
+/// Sin origen, un código escrito o escaneado cuenta como de fábrica.
 /// </summary>
-public sealed record TallaInicial(long TallaId, int ExistenciaMinima, string? CodigoBarras = null);
+public sealed record TallaInicial(
+    long TallaId, int ExistenciaMinima, string? CodigoBarras = null, OrigenCodigoBarras? OrigenCodigoBarras = null);
+
+/// <summary>Un código interno libre para mostrar en el formulario antes de guardar.</summary>
+public sealed record CodigoBarrasGenerado(string Codigo);
 
 /// <summary>
 /// Crea el producto completo de una vez: datos generales y sus tallas (al menos una). La foto principal llega aparte,

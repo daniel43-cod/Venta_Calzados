@@ -14,7 +14,7 @@ import {
   TALLAS_MAXIMAS_POR_LOTE,
   TIPOS_IMAGEN_PERMITIDOS,
 } from '../../lib/reglas.ts'
-import { problemaDeCodigoBarras } from './codigoBarras.ts'
+import { ORIGENES_CODIGO_BARRAS, problemaDeCodigoBarras } from './codigoBarras.ts'
 import { VALORES_GENERO } from './tipos.ts'
 
 // Mismas reglas y mensajes que Application/Catalogo/Productos/Validadores.cs y ErroresImagenes.cs:
@@ -53,6 +53,8 @@ const tallaInicial = z.object({
       const problema = problemaDeCodigoBarras(codigo)
       if (problema) contexto.addIssue({ code: 'custom', message: problema })
     }),
+  /** Si el código lo dio el botón "Generar" (se guarda como generado) o se escribió/escaneó (de fábrica). */
+  origenCodigoBarras: z.enum(ORIGENES_CODIGO_BARRAS).default('fabricante'),
 })
 
 export const MENSAJE_CODIGO_EN_OTRA_TALLA = 'Ese código ya lo pusiste en otra talla; cada talla lleva su propio código de barras.'
@@ -137,7 +139,10 @@ export function formularioNuevoProducto(datos: DatosNuevoProducto): FormData {
   datos.tallas.forEach((talla, i) => {
     formulario.append(`tallas[${i}].tallaId`, String(talla.tallaId))
     formulario.append(`tallas[${i}].existenciaMinima`, String(talla.existenciaMinima))
-    if (talla.codigoBarras) formulario.append(`tallas[${i}].codigoBarras`, talla.codigoBarras)
+    if (talla.codigoBarras) {
+      formulario.append(`tallas[${i}].codigoBarras`, talla.codigoBarras)
+      formulario.append(`tallas[${i}].origenCodigoBarras`, talla.origenCodigoBarras)
+    }
   })
   formulario.append('imagen', datos.imagen, datos.imagen.name)
   return formulario

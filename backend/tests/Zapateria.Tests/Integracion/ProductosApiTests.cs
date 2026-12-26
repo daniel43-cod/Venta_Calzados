@@ -74,6 +74,33 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
     }
 
     [Fact]
+    public async Task El_boton_generar_da_codigos_internos_distintos_que_se_guardan_como_generados()
+    {
+        var dueno = await DuenoAsync();
+        var talla40 = (await TallaIdsAsync(dueno, 40))[0];
+
+        var primero = await LeerAsync<CodigoBarrasGenerado>(await dueno.PostAsync("/api/productos/codigos-barras-generados", null, CancellationToken));
+        var segundo = await LeerAsync<CodigoBarrasGenerado>(await dueno.PostAsync("/api/productos/codigos-barras-generados", null, CancellationToken));
+        var creado = await CrearProductoAsync(
+            dueno, "RX", ImagenesDePrueba.Png(100, 100), tallas: [new TallaInicial(talla40, 1, primero.Codigo, OrigenCodigoBarras.Generado)]);
+
+        Assert.True(CodigoBarras.EsInterno(primero.Codigo));
+        Assert.NotEqual(primero.Codigo, segundo.Codigo);
+        var variante = (await LeerAsync<ProductoDetalle>(creado)).Variantes.Single();
+        Assert.Equal((primero.Codigo, OrigenCodigoBarras.Generado), (variante.CodigoBarras, variante.OrigenCodigoBarras));
+    }
+
+    [Fact]
+    public async Task Solo_quien_crea_productos_pide_un_codigo_generado()
+    {
+        var (vendedor, _) = await UsuarioConSesionAsync("vendedora", "Vendedor");
+
+        var respuesta = await vendedor.PostAsync("/api/productos/codigos-barras-generados", null, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Forbidden, respuesta.StatusCode);
+    }
+
+    [Fact]
     public async Task Un_codigo_de_fabrica_que_ya_usa_otra_talla_no_crea_el_producto_ni_sube_la_foto()
     {
         var dueno = await DuenoAsync();
@@ -518,6 +545,11 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
             if (tallas[i].CodigoBarras is { } codigoBarras)
             {
                 formulario.Add(new StringContent(codigoBarras), $"tallas[{i}].codigoBarras");
+            }
+
+            if (tallas[i].OrigenCodigoBarras is { } origen)
+            {
+                formulario.Add(new StringContent(origen.ToString().ToLowerInvariant()), $"tallas[{i}].origenCodigoBarras");
             }
         }
 

@@ -107,6 +107,16 @@ public sealed class GestionVariantes(
         return await productos.GuardarAsync(producto, cambio, cancellationToken);
     }
 
+    /// <summary>
+    /// Un código interno libre para el botón "Generar" del formulario, antes de guardar. No se aparta en la base:
+    /// la secuencia no lo vuelve a dar, y al guardar se revisa otra vez que nadie lo haya escrito a mano.
+    /// Si no se usa (se cancela), ese número simplemente queda sin usar.
+    /// </summary>
+    public async Task<Resultado<CodigoBarrasGenerado>> GenerarCodigoLibreAsync(CancellationToken cancellationToken) =>
+        await codigosInternos.LibreAsync(new HashSet<string>(), cancellationToken) is { } codigo
+            ? new CodigoBarrasGenerado(codigo)
+            : ErroresProductos.SinCodigosLibres;
+
     private async Task<Error?> EnUsoAsync(string sku, string? codigo, long varianteId, CancellationToken cancellationToken)
     {
         if (await db.ProductoVariantes.AnyAsync(v => v.Sku == sku && v.Id != varianteId, cancellationToken))

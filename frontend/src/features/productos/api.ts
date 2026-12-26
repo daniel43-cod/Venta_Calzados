@@ -3,7 +3,7 @@ import { api } from '../../lib/api.ts'
 import type { Pagina } from '../../lib/listados.ts'
 import { parametrosProductos } from './consulta.ts'
 import { formularioNuevoProducto, type DatosNuevoProducto } from './esquemas.ts'
-import type { CodigoPropuesto, ConsultaProductos, ProductoCreado, ProductoResumen } from './tipos.ts'
+import type { CodigoBarrasGenerado, CodigoPropuesto, ConsultaProductos, ProductoCreado, ProductoResumen } from './tipos.ts'
 
 const CLAVE_PRODUCTOS = ['productos'] as const
 
@@ -38,5 +38,12 @@ export function useCodigoPropuesto(nombre: string) {
     enabled: texto !== '',
     staleTime: 0,
     gcTime: 0,
+  })
+}
+
+/** Pide un código de barras interno libre (botón "Generar"). Gasta un número de la secuencia; no se guarda hasta crear el producto. */
+export function useGenerarCodigoBarras() {
+  return useMutation({
+    mutationFn: () => api<CodigoBarrasGenerado>('/productos/codigos-barras-generados', { metodo: 'POST' }),
   })
 }

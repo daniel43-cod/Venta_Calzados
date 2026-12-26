@@ -2,6 +2,10 @@ import { CODIGO_BARRAS_LONGITUD_MAXIMA, CODIGO_BARRAS_LONGITUD_MINIMA, LONGITUD_
 
 // Mismas reglas y mensajes que Zapateria.Domain/Catalogo/CodigoBarras.cs y ReglasVariante.CodigoBarrasValido.
 
+/** De dónde sale el código al crear un producto (OrigenCodigoBarras de la API; "manual" no se usa aquí). */
+export const ORIGENES_CODIGO_BARRAS = ['fabricante', 'generado'] as const
+export type OrigenCodigoBarras = (typeof ORIGENES_CODIGO_BARRAS)[number]
+
 const SOLO_DIGITOS = /^\d+$/
 
 export const MENSAJE_CODIGO_BARRAS = `El código de barras lleva de ${CODIGO_BARRAS_LONGITUD_MINIMA} a ${CODIGO_BARRAS_LONGITUD_MAXIMA} dígitos, solo números.`

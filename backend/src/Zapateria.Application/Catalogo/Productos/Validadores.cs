@@ -52,6 +52,11 @@ public sealed class SolicitudCrearProductoValidator : ValidadorDatosGeneralesPro
             talla.RuleFor(t => t.TallaId).GreaterThan(0).WithMessage("Elige la talla.");
             talla.RuleFor(t => t.ExistenciaMinima).ExistenciaMinimaValida();
             talla.RuleFor(t => t.CodigoBarras).CodigoBarrasValido();
+            talla.RuleFor(t => t.OrigenCodigoBarras).IsInEnum();
+            talla.RuleFor(t => t.CodigoBarras)
+                .Must(CodigoBarras.EsInterno)
+                .When(t => t.OrigenCodigoBarras == OrigenCodigoBarras.Generado && CodigoBarras.EsValido(t.CodigoBarras))
+                .WithMessage($"Un código generado por el sistema tiene {CodigoBarras.LongitudEan13} dígitos y empieza con {CodigoBarras.PrefijoInterno}.");
         });
     }
 

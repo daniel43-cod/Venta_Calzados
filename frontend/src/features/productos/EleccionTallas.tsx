@@ -1,4 +1,4 @@
-import { Check, Ruler } from 'lucide-react'
+import { Barcode, Check, LoaderCircle, Ruler } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useFieldArray, useFormContext } from 'react-hook-form'
 import { Aviso } from '../../components/ui/Aviso.tsx'
@@ -7,9 +7,11 @@ import { Campo } from '../../components/ui/Campo.tsx'
 import { Cargando } from '../../components/ui/Cargando.tsx'
 import { Tarjeta } from '../../components/ui/Tarjeta.tsx'
 import { mensajeDeError } from '../../lib/api.ts'
+import { useEnLinea } from '../../lib/conexion.ts'
 import { CODIGO_BARRAS_LONGITUD_MAXIMA, EXISTENCIA_MINIMA_INICIAL, EXISTENCIA_MINIMA_MAXIMA } from '../../lib/reglas.ts'
 import { apiTallas } from '../catalogo/api.ts'
 import type { TallaResumen } from '../catalogo/tipos.ts'
+import { useGenerarCodigoBarras } from './api.ts'
 import type { DatosNuevoProducto, FormularioNuevoProducto } from './esquemas.ts'
 import { existenciaMinimaEscrita, posicionParaTalla } from './tallasElegidas.ts'
 
@@ -35,6 +37,7 @@ export function EleccionTallas() {
         tallaId: talla.id,
         existenciaMinima: EXISTENCIA_MINIMA_INICIAL,
         codigoBarras: '',
+        origenCodigoBarras: 'fabricante',
       })
     } else {
       remove(indice)
@@ -71,7 +74,7 @@ export function EleccionTallas() {
                 <h3 className="text-[13px] font-semibold text-tinta">Cada talla</h3>
                 <ul className="mt-1 list-disc pl-4 text-xs text-gris">
                   <li>Existencia mínima: cuando queden estos pares o menos, la talla aparecerá como bajo mínimo.</li>
-                  <li>Código de fábrica: si la caja trae código de barras, escanéalo. Si no, el sistema le genera uno al guardar.</li>
+                  <li>Código de barras: escanea el que trae la caja o toca Generar. Si lo dejas vacío, el sistema lo genera al guardar.</li>
                 </ul>
               </div>
               <AplicarATodas />
@@ -96,13 +99,12 @@ function otrosCodigos(indice: number, total: number): `tallas.${number}.codigoBa
 type PropsFila = { indice: number; numero: number | undefined; total: number }
 
 /**
- * Una talla marcada: su existencia mínima y su código de fábrica. El lector de códigos escribe el número y
- * "presiona Enter": aquí Enter pasa al código de la talla siguiente en vez de guardar el formulario.
+ * Una talla marcada: su existencia mínima y su código de barras. El lector de códigos escribe el número y
+ * "presiona Enter": en el código, Enter pasa al de la talla siguiente en vez de guardar el formulario.
  */
 function FilaTalla({ indice, numero, total }: PropsFila) {
   const {
     register,
-    setFocus,
     formState: { errors },
   } = useFormContext<FormularioNuevoProducto, unknown, DatosNuevoProducto>()
   const idTitulo = useId()
@@ -123,22 +125,76 @@ function FilaTalla({ indice, numero, total }: PropsFila) {
         error={errores?.existenciaMinima?.message ?? errores?.tallaId?.message}
         {...register(`tallas.${indice}.existenciaMinima`, { valueAsNumber: true })}
       />
-      <Campo
-        etiqueta="Código de fábrica (opcional)"
-        inputMode="numeric"
-        autoComplete="off"
-        spellCheck={false}
-        maxLength={CODIGO_BARRAS_LONGITUD_MAXIMA}
-        placeholder="Escanéalo o déjalo vacío"
-        error={errores?.codigoBarras?.message}
-        onKeyDown={(e) => {
-          if (e.key !== 'Enter') return
-          e.preventDefault()
-          if (indice < total - 1) setFocus(`tallas.${indice + 1}.codigoBarras`)
-        }}
-        {...register(`tallas.${indice}.codigoBarras`, { deps: otrosCodigos(indice, total) })}
-      />
+      <CampoCodigoBarras indice={indice} total={total} />
     </li>
+  )
+}
+
+/**
+ * Código de barras de una talla: se escanea el de la caja, se pide uno al sistema con "Generar" (queda como
+ * generado) o se deja vacío (el sistema lo genera al guardar). Si se edita uno generado, cuenta como de fábrica.
+ */
+function CampoCodigoBarras({ indice, total }: { indice: number; total: number }) {
+  const {
+    register,
+    setFocus,
+    setValue,
+    setError,
+    clearErrors,
+    watch,
+    formState: { errors, isSubmitted },
+  } = useFormContext<FormularioNuevoProducto, unknown, DatosNuevoProducto>()
+  const generar = useGenerarCodigoBarras()
+  const enLinea = useEnLinea()
+  const ruta = `tallas.${indice}.codigoBarras` as const
+  const rutaOrigen = `tallas.${indice}.origenCodigoBarras` as const
+  const esGenerado = watch(rutaOrigen) === 'generado' && watch(ruta) !== ''
+
+  const pedirCodigo = async () => {
+    try {
+      const { codigo } = await generar.mutateAsync()
+      setValue(ruta, codigo, { shouldDirty: true, shouldValidate: isSubmitted })
+      setValue(rutaOrigen, 'generado')
+      clearErrors(ruta)
+    } catch (error) {
+      setError(ruta, { type: 'server', message: mensajeDeError(error) })
+    }
+  }
+
+  return (
+    <Campo
+      etiqueta="Código de barras (opcional)"
+      inputMode="numeric"
+      autoComplete="off"
+      spellCheck={false}
+      maxLength={CODIGO_BARRAS_LONGITUD_MAXIMA}
+      placeholder="Escanéalo o déjalo vacío"
+      ayuda={esGenerado ? 'Generado por el sistema.' : undefined}
+      error={errors.tallas?.[indice]?.codigoBarras?.message}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter') return
+        e.preventDefault()
+        if (indice < total - 1) setFocus(`tallas.${indice + 1}.codigoBarras`)
+      }}
+      anchoAccesorio="texto"
+      accesorio={
+        <button
+          type="button"
+          onClick={pedirCodigo}
+          disabled={generar.isPending || !enLinea}
+          title={enLinea ? undefined : 'Sin conexión: no se pueden generar códigos'}
+          aria-label="Generar código de barras"
+          className="inline-flex h-11 min-w-20 cursor-pointer items-center justify-center gap-1.5 rounded-r-[10px] px-3 text-[13px] font-bold text-dorado-oscuro hover:bg-crema focus-visible:outline-2 focus-visible:outline-dorado disabled:cursor-not-allowed disabled:opacity-55"
+        >
+          {generar.isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Barcode aria-hidden="true" className="size-4" />}
+          Generar
+        </button>
+      }
+      {...register(ruta, {
+        deps: otrosCodigos(indice, total),
+        onChange: () => setValue(rutaOrigen, 'fabricante'),
+      })}
+    />
   )
 }
 
