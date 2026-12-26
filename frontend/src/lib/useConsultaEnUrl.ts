@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router'
-import type { ConsultaListado, FiltroEstado } from './tipos.ts'
+import type { ConsultaListado, FiltroEstado } from './listados.ts'
 
 const ESTADO_POR_DEFECTO: FiltroEstado = 'activos'
 const ESTADOS: readonly FiltroEstado[] = ['activos', 'inactivos', 'todos']
@@ -42,4 +42,11 @@ export const OPCIONES_ESTADO = [
   { valor: 'activos', texto: 'Activos' },
   { valor: 'inactivos', texto: 'Inactivos' },
   { valor: 'todos', texto: 'Todos' },
+] as const satisfies readonly { valor: FiltroEstado; texto: string }[]
+
+/** Para listas de cosas en femenino (marcas, categorías, tallas). */
+export const OPCIONES_ESTADO_FEMENINO = [
+  { valor: 'activos', texto: 'Activas' },
+  { valor: 'inactivos', texto: 'Inactivas' },
+  { valor: 'todos', texto: 'Todas' },
 ] as const satisfies readonly { valor: FiltroEstado; texto: string }[]

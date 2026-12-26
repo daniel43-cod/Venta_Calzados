@@ -1,9 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api.ts'
-import { TAMANO_PAGINA } from '../../lib/reglas.ts'
+import { parametrosListado as parametros, type ConsultaListado, type Pagina } from '../../lib/listados.ts'
 import { CLAVE_MI_CUENTA } from '../sesion/perfil.ts'
 import type { DatosRol, DatosUsuario } from './esquemas.ts'
-import type { ConsultaListado, ModuloDePermisos, Pagina, RolAsignable, RolResumen, UsuarioResumen } from './tipos.ts'
+import type { ModuloDePermisos, RolAsignable, RolResumen, UsuarioResumen } from './tipos.ts'
 
 const CLAVE_USUARIOS = ['usuarios'] as const
 const CLAVE_ROLES = ['roles'] as const
@@ -11,13 +11,6 @@ const CLAVE_PERMISOS = ['permisos'] as const
 
 /** El catálogo de permisos es fijo en el código: basta con pedirlo una vez por sesión. */
 const VIGENCIA_CATALOGO_MS = Number.POSITIVE_INFINITY
-
-function parametros({ pagina, busqueda, estado }: ConsultaListado): string {
-  const p = new URLSearchParams({ pagina: String(pagina), tamanoPagina: String(TAMANO_PAGINA) })
-  if (busqueda.trim()) p.set('busqueda', busqueda.trim())
-  if (estado !== 'todos') p.set('activo', String(estado === 'activos'))
-  return p.toString()
-}
 
 // ---------- Usuarios ----------
 

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { Cargando } from './components/ui/Cargando.tsx'
 import { Permisos } from './features/sesion/permisos.ts'
 import { RequierePermiso } from './features/sesion/RequierePermiso.tsx'
@@ -16,6 +16,10 @@ const SeccionUsuarios = lazy(() => import('./features/usuarios/SeccionUsuarios.t
 const InicioSeccionUsuarios = lazy(() => import('./features/usuarios/SeccionUsuarios.tsx').then((m) => ({ default: m.InicioSeccionUsuarios })))
 const ListaUsuarios = lazy(() => import('./features/usuarios/ListaUsuarios.tsx').then((m) => ({ default: m.ListaUsuarios })))
 const ListaRoles = lazy(() => import('./features/usuarios/ListaRoles.tsx').then((m) => ({ default: m.ListaRoles })))
+const SeccionCatalogo = lazy(() => import('./features/catalogo/SeccionCatalogo.tsx').then((m) => ({ default: m.SeccionCatalogo })))
+const ListaMarcas = lazy(() => import('./features/catalogo/PestanasCatalogo.tsx').then((m) => ({ default: m.ListaMarcas })))
+const ListaCategorias = lazy(() => import('./features/catalogo/PestanasCatalogo.tsx').then((m) => ({ default: m.ListaCategorias })))
+const ListaTallas = lazy(() => import('./features/catalogo/PestanasCatalogo.tsx').then((m) => ({ default: m.ListaTallas })))
 
 export function App() {
   return (
@@ -28,6 +32,15 @@ export function App() {
             <Route element={<AdminLayout />}>
               <Route index element={<InicioPanel />} />
               <Route path="mi-cuenta" element={<MiCuenta />} />
+              <Route element={<RequierePermiso permisos={[Permisos.ProductosVer, Permisos.ProductosGestionar]} />}>
+                <Route path="productos" element={<SeccionCatalogo />}>
+                  {/* La pestaña Productos llega en el paso 6; mientras, la sección abre en Marcas. */}
+                  <Route index element={<Navigate to="marcas" replace />} />
+                  <Route path="marcas" element={<ListaMarcas />} />
+                  <Route path="categorias" element={<ListaCategorias />} />
+                  <Route path="tallas" element={<ListaTallas />} />
+                </Route>
+              </Route>
               <Route element={<RequierePermiso permisos={[Permisos.UsuariosGestionar, Permisos.RolesGestionar]} />}>
                 <Route path="usuarios" element={<SeccionUsuarios />}>
                   <Route element={<RequierePermiso permisos={[Permisos.RolesGestionar]} />}>

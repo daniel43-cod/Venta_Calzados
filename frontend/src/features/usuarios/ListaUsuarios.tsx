@@ -17,8 +17,8 @@ import { useCambiarEstadoUsuario, useUsuarios } from './api.ts'
 import { DialogoContrasena } from './DialogoContrasena.tsx'
 import { FormularioUsuario } from './FormularioUsuario.tsx'
 import type { UsuarioResumen } from './tipos.ts'
-import { useBusquedaRetardada } from './useBusquedaRetardada.ts'
-import { OPCIONES_ESTADO, useConsultaEnUrl } from './useConsultaEnUrl.ts'
+import { useBusquedaRetardada } from '../../lib/useBusquedaRetardada.ts'
+import { OPCIONES_ESTADO, useConsultaEnUrl } from '../../lib/useConsultaEnUrl.ts'
 
 const ENCABEZADOS = ['Usuario', 'Teléfono', 'Rol', 'Estado', 'Acciones'] as const
 

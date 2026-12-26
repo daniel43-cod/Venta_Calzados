@@ -18,3 +18,10 @@ export const ROL_DESCRIPCION_LONGITUD_MAXIMA = 250
 
 export const BUSQUEDA_LONGITUD_MAXIMA = 100
 export const TAMANO_PAGINA = 20
+
+// Catálogo (Zapateria.Domain/Catalogo)
+export const CATALOGO_NOMBRE_LONGITUD_MAXIMA = 60
+export const TALLA_MINIMA = 1
+export const TALLA_MAXIMA = 60
+/** Las tallas son pocas: se piden todas en una página (el máximo que acepta la API). */
+export const TAMANO_PAGINA_MAXIMO = 100

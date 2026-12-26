@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useRetardado } from '../../lib/useRetardado.ts'
+import { useRetardado } from './useRetardado.ts'
 
 /**
  * Texto del buscador: se ve al instante en el campo y se aplica a la consulta cuando la persona deja de escribir.

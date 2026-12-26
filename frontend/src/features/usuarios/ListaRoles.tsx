@@ -15,8 +15,8 @@ import { notificar } from '../../lib/notificaciones.ts'
 import { useCambiarEstadoRol, useRoles } from './api.ts'
 import { FormularioRol } from './FormularioRol.tsx'
 import type { RolResumen } from './tipos.ts'
-import { useBusquedaRetardada } from './useBusquedaRetardada.ts'
-import { OPCIONES_ESTADO, useConsultaEnUrl } from './useConsultaEnUrl.ts'
+import { useBusquedaRetardada } from '../../lib/useBusquedaRetardada.ts'
+import { OPCIONES_ESTADO, useConsultaEnUrl } from '../../lib/useConsultaEnUrl.ts'
 
 const ENCABEZADOS = ['Rol', 'Permisos', 'Usuarios activos', 'Estado', 'Acciones'] as const
 
