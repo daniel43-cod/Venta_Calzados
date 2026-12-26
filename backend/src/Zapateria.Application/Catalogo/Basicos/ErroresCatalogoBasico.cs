@@ -17,5 +17,5 @@ public static class ErroresCatalogoBasico
         "color.abreviatura_repetida", "Otro color ya usa esa abreviatura; debe ser única porque forma parte del SKU.");
 
     public static readonly Error TallaNoEncontrada = Error.NoEncontrado("talla.no_encontrada", "La talla no existe.");
-    public static readonly Error TallaRepetida = Error.Conflicto("talla.repetida", "Esa talla ya existe en ese sistema.");
+    public static readonly Error TallaRepetida = Error.Conflicto("talla.repetida", "Esa talla ya existe.");
 }

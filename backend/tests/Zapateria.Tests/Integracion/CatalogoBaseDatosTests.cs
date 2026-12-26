@@ -8,22 +8,21 @@ namespace Zapateria.Tests.Integracion;
 /// <summary>Esquema del catálogo: siembra inicial, guardado completo y restricciones que viven en PostgreSQL.</summary>
 public class CatalogoBaseDatosTests(PostgresFixture postgres) : BaseDePrueba(postgres)
 {
-    private const int TallasEu = 30; // 17 a 46
-    private const int TallasUs = 17; // 5 a 13 con medias
+    private const int Tallas = 30; // 17 a 46
     private const int ColoresIniciales = 11;
 
     [Fact]
-    public async Task La_primera_instalacion_siembra_tallas_eu_y_us_y_colores()
+    public async Task La_primera_instalacion_siembra_tallas_de_17_a_46_y_colores()
     {
         await InicializarAsync();
 
-        var (eu, us, colores) = await ConDbAsync(async db => (
-            await db.Tallas.CountAsync(t => t.Sistema == SistemaTalla.Eu, CancellationToken),
-            await db.Tallas.CountAsync(t => t.Sistema == SistemaTalla.Us, CancellationToken),
+        var (tallas, menor, mayor, colores) = await ConDbAsync(async db => (
+            await db.Tallas.CountAsync(CancellationToken),
+            await db.Tallas.MinAsync(t => t.Numero, CancellationToken),
+            await db.Tallas.MaxAsync(t => t.Numero, CancellationToken),
             await db.Colores.CountAsync(CancellationToken)));
 
-        Assert.Equal(TallasEu, eu);
-        Assert.Equal(TallasUs, us);
+        Assert.Equal((Tallas, 17, 46), (tallas, menor, mayor));
         Assert.Equal(ColoresIniciales, colores);
     }
 
@@ -60,7 +59,7 @@ public class CatalogoBaseDatosTests(PostgresFixture postgres) : BaseDePrueba(pos
         Assert.Equal(26.5m, variante.Medidas.LargoPlantillaCm);
         Assert.Equal("Horma angosta", variante.Medidas.Descripcion);
         Assert.Equal(150m, variante.Precio);
-        Assert.Equal("40", variante.Talla.Etiqueta);
+        Assert.Equal(40, variante.Talla.Numero);
         Assert.True(Assert.Single(producto.Imagenes).EsPrincipal);
         Assert.Equal(Genero.Unisex, producto.Genero);
     }
@@ -140,7 +139,7 @@ public class CatalogoBaseDatosTests(PostgresFixture postgres) : BaseDePrueba(pos
     [InlineData("UPDATE productos SET publicado = true, publicado_en = now(), activo = false", "ck_productos_publicado_activo")]
     [InlineData("UPDATE producto_imagenes SET activo = false", "ck_producto_imagenes_principal_activa")]
     [InlineData("UPDATE colores SET hex = '#zzzzzz' WHERE abreviatura = 'NEG'", "ck_colores_hex")]
-    [InlineData("UPDATE tallas SET valor = '7,5' WHERE valor = '40'", "ck_tallas_valor")]
+    [InlineData("UPDATE tallas SET numero = 0 WHERE numero = 40", "ck_tallas_numero")]
     public async Task La_base_rechaza_datos_invalidos_aunque_el_codigo_fallara(string sql, string restriccion)
     {
         await InicializarAsync();
@@ -175,7 +174,7 @@ public class CatalogoBaseDatosTests(PostgresFixture postgres) : BaseDePrueba(pos
             var marca = await db.Marcas.FirstOrDefaultAsync(CancellationToken) ?? new Marca("Nike");
             var categoria = await db.Categorias.FirstOrDefaultAsync(CancellationToken) ?? new Categoria("Deportivo");
             var negro = await db.Colores.SingleAsync(c => c.Abreviatura == "NEG", CancellationToken);
-            var talla = await db.Tallas.SingleAsync(t => t.Sistema == SistemaTalla.Eu && t.Valor == "40", CancellationToken);
+            var talla = await db.Tallas.SingleAsync(t => t.Numero == 40, CancellationToken);
 
             var datos = new DatosProducto("Runner X", codigo, Genero.Unisex, null, 450m, 1.5m);
             var producto = Producto.Crear(datos, marca, categoria, $"productos/{Guid.NewGuid():N}", negro.Id).Valor;

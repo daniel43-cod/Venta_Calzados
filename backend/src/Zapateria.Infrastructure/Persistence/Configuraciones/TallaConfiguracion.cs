@@ -9,20 +9,14 @@ internal sealed class TallaConfiguracion : IEntityTypeConfiguration<Talla>
     public void Configure(EntityTypeBuilder<Talla> builder)
     {
         builder.ToTable("tallas", t =>
-        {
-            t.HasCheckConstraint("ck_tallas_sistema", $"sistema IN ({ConversionesEnum.ValoresSql<SistemaTalla>()})");
-            t.HasCheckConstraint("ck_tallas_valor", $"valor ~ '{Talla.PatronValorSql}'");
-        });
+            t.HasCheckConstraint("ck_tallas_numero", $"numero BETWEEN {Talla.NumeroMinimo} AND {Talla.NumeroMaximo}"));
         builder.ConfigurarEntidad();
 
-        builder.Property(t => t.Sistema).ConvertirATextoEnMinusculas(2);
-        builder.Property(t => t.Valor).HasMaxLength(Talla.ValorLongitudMaxima).IsRequired();
-        builder.Property(t => t.Orden).IsRequired();
+        builder.Property(t => t.Numero).IsRequired();
         builder.Property(t => t.Activo).IsRequired();
-        builder.Ignore(t => t.Etiqueta);
         builder.Ignore(t => t.CodigoParaSku);
 
-        // Único que exige la regla: la misma talla no se repite dentro de un sistema (40 EU y US 40 son distintas).
-        builder.HasIndex(t => new { t.Sistema, t.Valor }).IsUnique();
+        // Único que exige la regla: cada talla existe una sola vez. También ordena la lista (17, 18 … 46).
+        builder.HasIndex(t => t.Numero).IsUnique();
     }
 }

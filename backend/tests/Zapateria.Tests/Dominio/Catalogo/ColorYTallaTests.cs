@@ -49,26 +49,20 @@ public class ColorYTallaTests
     }
 
     [Fact]
-    public void La_talla_eu_se_muestra_sola_y_la_us_con_su_sistema()
+    public void La_talla_entra_al_sku_como_su_numero()
     {
-        var eu = new Talla(SistemaTalla.Eu, "40", 1);
-        var us = new Talla(SistemaTalla.Us, "13.5c", 2);
-
-        Assert.Equal("40", eu.Etiqueta);
-        Assert.Equal("40", eu.CodigoParaSku);
-        Assert.Equal("US 13.5C", us.Etiqueta);
-        Assert.Equal("US13.5C", us.CodigoParaSku);
+        Assert.Equal("40", new Talla(40).CodigoParaSku);
     }
 
     [Theory]
-    [InlineData("40", true)]
-    [InlineData("7.5", true)]
-    [InlineData("13.5c", true)]
-    [InlineData("", false)]
-    [InlineData("7,5", false)]
-    [InlineData("1234567", false)]
-    public void Valida_el_valor_de_la_talla(string valor, bool esperado)
+    [InlineData(1, true)]
+    [InlineData(40, true)]
+    [InlineData(60, true)]
+    [InlineData(0, false)]
+    [InlineData(-3, false)]
+    [InlineData(61, false)]
+    public void Valida_el_numero_de_la_talla(int numero, bool esperado)
     {
-        Assert.Equal(esperado, Talla.ValorValido(valor));
+        Assert.Equal(esperado, Talla.NumeroValido(numero));
     }
 }

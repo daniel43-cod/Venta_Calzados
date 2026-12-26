@@ -12,7 +12,7 @@ Los originales viven en Claude (enlaces abajo). En esta carpeta hay una copia en
 ## Decisiones que el código debe respetar
 
 - Los permisos son fijos en `Zapateria.Domain/Seguridad/Permisos.cs`; los roles se crean desde el panel.
-- La existencia se controla por variante (producto + color + talla EU o US), en la tabla `existencias`, y solo cambia con movimientos.
+- La existencia se controla por variante (producto + color + talla), en la tabla `existencias`, y solo cambia con movimientos.
 - Toda operación que mueve inventario es una sola transacción con bloqueo de filas.
 - Dinero en `numeric(12,2)`; nunca `float`.
 - Nada se borra físicamente: se anula o se desactiva.

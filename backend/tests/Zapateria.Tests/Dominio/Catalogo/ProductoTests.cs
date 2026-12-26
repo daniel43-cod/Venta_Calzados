@@ -10,8 +10,8 @@ public class ProductoTests
     private readonly Categoria _categoria = new("Deportivo") { Id = 1 };
     private readonly Color _negro = new("Negro", "NEG", "#1A1A1A") { Id = 1 };
     private readonly Color _blanco = new("Blanco", "BLA", "#FFFFFF") { Id = 2 };
-    private readonly Talla _t40 = new(SistemaTalla.Eu, "40", 40) { Id = 1 };
-    private readonly Talla _t41 = new(SistemaTalla.Eu, "41", 41) { Id = 2 };
+    private readonly Talla _t40 = new(40) { Id = 1 };
+    private readonly Talla _t41 = new(41) { Id = 2 };
 
     [Fact]
     public void Nace_sin_publicar_activo_y_con_su_primera_imagen_como_principal()

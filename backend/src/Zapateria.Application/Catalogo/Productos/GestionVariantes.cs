@@ -30,7 +30,7 @@ public sealed class GestionVariantes(IZapateriaDbContext db, ProductosCompletos 
             return ErroresProductos.ColorInexistente;
         }
 
-        var tallas = await db.Tallas.Where(t => tallaIds.Contains(t.Id)).OrderBy(t => t.Sistema).ThenBy(t => t.Orden).ToListAsync(cancellationToken);
+        var tallas = await db.Tallas.Where(t => tallaIds.Contains(t.Id)).OrderBy(t => t.Numero).ToListAsync(cancellationToken);
         if (tallas.Count != tallaIds.Count)
         {
             return ErroresProductos.TallaInexistente;

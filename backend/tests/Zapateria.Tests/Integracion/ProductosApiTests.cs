@@ -107,16 +107,15 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
         var producto = await ProductoAsync(dueno, "RX");
         var negro = await ColorIdAsync(dueno, "NEG");
         var cafe = await ColorIdAsync(dueno, "CAF");
-        var tallas = await TallaIdsAsync(dueno, SistemaTalla.Eu, "39", "40");
-        var us = await TallaIdsAsync(dueno, SistemaTalla.Us, "7.5");
+        var tallas = await TallaIdsAsync(dueno, 39, 40, 41);
 
-        var respuesta = await AgregarVariantesAsync(dueno, producto.Id, [negro, cafe], [.. tallas, .. us]);
+        var respuesta = await AgregarVariantesAsync(dueno, producto.Id, [negro, cafe], tallas);
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         var variantes = (await LeerAsync<ProductoDetalle>(respuesta)).Variantes;
         Assert.Equal(6, variantes.Count);
         Assert.Contains(variantes, v => v.Sku == "RX-NEG-40");
-        Assert.Contains(variantes, v => v.Sku == "RX-CAF-US7.5" && v.Talla.Etiqueta == "US 7.5");
+        Assert.Contains(variantes, v => v.Sku == "RX-CAF-41" && v.Talla.Numero == 41);
         Assert.All(variantes, v => Assert.Equal(PrecioBase, v.Precio));
     }
 
@@ -126,7 +125,7 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
         var dueno = await DuenoAsync();
         var producto = await ProductoAsync(dueno, "RX");
         var negro = await ColorIdAsync(dueno, "NEG");
-        var tallas = await TallaIdsAsync(dueno, SistemaTalla.Eu, "39", "40");
+        var tallas = await TallaIdsAsync(dueno, 39, 40);
         (await AgregarVariantesAsync(dueno, producto.Id, [negro], [tallas[1]])).EnsureSuccessStatusCode();
 
         var repetida = await AgregarVariantesAsync(dueno, producto.Id, [negro], tallas);
@@ -142,17 +141,17 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
         var dueno = await DuenoAsync();
         var producto = await ProductoAsync(dueno, "NK");
         var negro = await ColorIdAsync(dueno, "NEG");
-        var tallas = await TallaIdsAsync(dueno, SistemaTalla.Eu, "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42");
+        var tallas = await TallaIdsAsync(dueno, [.. Enumerable.Range(32, 11)]);
         var conVariantes = await LeerAsync<ProductoDetalle>(await AgregarVariantesAsync(dueno, producto.Id, [negro], tallas));
-        var grandes = conVariantes.Variantes.Where(v => int.Parse(v.Talla.Valor, CultureInfo.InvariantCulture) >= 37).Select(v => v.Id).ToList();
+        var grandes = conVariantes.Variantes.Where(v => v.Talla.Numero >= 37).Select(v => v.Id).ToList();
 
         var respuesta = await dueno.PutAsJsonAsync(
             $"/api/productos/{producto.Id}/variantes/precio", new SolicitudPrecioVariantes(grandes, 150m), Json, CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
-        var precios = (await LeerAsync<ProductoDetalle>(respuesta)).Variantes.ToDictionary(v => v.Talla.Valor, v => v.Precio);
-        Assert.Equal(100m, precios["36"]);
-        Assert.Equal(150m, precios["37"]);
+        var precios = (await LeerAsync<ProductoDetalle>(respuesta)).Variantes.ToDictionary(v => v.Talla.Numero, v => v.Precio);
+        Assert.Equal(100m, precios[36]);
+        Assert.Equal(150m, precios[37]);
         var resumen = (await ListarAsync(dueno, "?busqueda=nk")).Single();
         Assert.Equal((100m, 150m, 11), (resumen.PrecioMinimo, resumen.PrecioMaximo, resumen.VariantesActivas));
     }
@@ -164,7 +163,7 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
         var producto = await ProductoAsync(dueno, "RX");
 
         var sinVariantes = await PublicarAsync(dueno, producto.Id);
-        await AgregarVariantesAsync(dueno, producto.Id, [await ColorIdAsync(dueno, "NEG")], await TallaIdsAsync(dueno, SistemaTalla.Eu, "40"));
+        await AgregarVariantesAsync(dueno, producto.Id, [await ColorIdAsync(dueno, "NEG")], await TallaIdsAsync(dueno, 40));
         var publicado = await PublicarAsync(dueno, producto.Id);
         var desactivado = await dueno.PutAsJsonAsync($"/api/productos/{producto.Id}/estado", new SolicitudEstado(false), Json, CancellationToken);
 
@@ -182,7 +181,7 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
         var dueno = await DuenoAsync();
         var producto = await ProductoAsync(dueno, "RX");
         var conVariante = await LeerAsync<ProductoDetalle>(await AgregarVariantesAsync(
-            dueno, producto.Id, [await ColorIdAsync(dueno, "NEG")], await TallaIdsAsync(dueno, SistemaTalla.Eu, "40")));
+            dueno, producto.Id, [await ColorIdAsync(dueno, "NEG")], await TallaIdsAsync(dueno, 40)));
         await PublicarAsync(dueno, producto.Id);
 
         var respuesta = await dueno.PutAsJsonAsync(
@@ -339,7 +338,7 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
     {
         var producto = await ProductoAsync(cliente, codigo, nombre);
         var respuesta = await AgregarVariantesAsync(
-            cliente, producto.Id, [await ColorIdAsync(cliente, "NEG")], await TallaIdsAsync(cliente, SistemaTalla.Eu, "40"));
+            cliente, producto.Id, [await ColorIdAsync(cliente, "NEG")], await TallaIdsAsync(cliente, 40));
         respuesta.EnsureSuccessStatusCode();
         var detalle = await LeerAsync<ProductoDetalle>(respuesta);
         return (detalle, detalle.Variantes.Single());
@@ -374,11 +373,10 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
         return colores!.Elementos.Single(c => c.Abreviatura == abreviatura).Id;
     }
 
-    private static async Task<long[]> TallaIdsAsync(HttpClient cliente, SistemaTalla sistema, params string[] valores)
+    private static async Task<long[]> TallaIdsAsync(HttpClient cliente, params int[] numeros)
     {
-        var tallas = await cliente.GetFromJsonAsync<Pagina<TallaResumen>>(
-            $"/api/tallas?sistema={sistema.ToString().ToLowerInvariant()}", Json, CancellationToken);
-        return [.. valores.Select(valor => tallas!.Elementos.Single(t => t.Valor == valor).Id)];
+        var tallas = await cliente.GetFromJsonAsync<Pagina<TallaResumen>>("/api/tallas", Json, CancellationToken);
+        return [.. numeros.Select(numero => tallas!.Elementos.Single(t => t.Numero == numero).Id)];
     }
 
     private static Task<HttpResponseMessage> AgregarVariantesAsync(HttpClient cliente, long productoId, long[] colores, long[] tallas) =>

@@ -6,13 +6,7 @@ namespace Zapateria.Application.Catalogo.Basicos;
 
 public sealed class ConsultaCatalogoValidator : ValidadorConsultaPaginada<ConsultaCatalogo>;
 
-public sealed class ConsultaTallasValidator : ValidadorConsultaPaginada<ConsultaTallas>
-{
-    public ConsultaTallasValidator()
-    {
-        RuleFor(c => c.Sistema).IsInEnum().WithMessage("El sistema de tallas es EU o US.");
-    }
-}
+public sealed class ConsultaTallasValidator : ValidadorConsultaPaginada<ConsultaTallas>;
 
 /// <summary>Nombre de marca o categoría.</summary>
 public sealed class SolicitudNombreValidator : AbstractValidator<SolicitudNombre>
@@ -39,14 +33,10 @@ public sealed class SolicitudColorValidator : AbstractValidator<SolicitudColor>
 
 public sealed class SolicitudTallaValidator : AbstractValidator<SolicitudTalla>
 {
-    public const int OrdenMaximo = 10_000;
-
     public SolicitudTallaValidator()
     {
-        RuleFor(s => s.Sistema).IsInEnum().WithMessage("El sistema de tallas es EU o US.");
-        RuleFor(s => s.Valor)
-            .Must(Talla.ValorValido)
-            .WithMessage($"La talla lleva de 1 a {Talla.ValorLongitudMaxima} letras, números o punto (por ejemplo 40, 7.5 o 13.5C).");
-        RuleFor(s => s.Orden).InclusiveBetween(0, OrdenMaximo).WithMessage($"El orden va de 0 a {OrdenMaximo}.");
+        RuleFor(s => s.Numero)
+            .Must(Talla.NumeroValido)
+            .WithMessage($"La talla es un número entero de {Talla.NumeroMinimo} a {Talla.NumeroMaximo}, sin decimales.");
     }
 }

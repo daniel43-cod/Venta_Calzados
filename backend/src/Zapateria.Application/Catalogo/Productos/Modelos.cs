@@ -35,7 +35,7 @@ public sealed record ProductoResumen(
 
 public sealed record ColorDeVariante(long Id, string Nombre, string? Hex);
 
-public sealed record TallaDeVariante(long Id, SistemaTalla Sistema, string Valor, string Etiqueta, int Orden);
+public sealed record TallaDeVariante(long Id, int Numero);
 
 public sealed record MedidasVariante(decimal? LargoPlantillaCm, decimal? AltoCm, decimal? AnchoCm, string? Descripcion);
 

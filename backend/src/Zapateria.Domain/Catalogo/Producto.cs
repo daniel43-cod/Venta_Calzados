@@ -301,7 +301,7 @@ public sealed class Producto : Entidad
         foreach (var datos in nuevas)
         {
             var error = ValidarColorYTalla(datos.Color, datos.Talla)
-                ?? (!combinaciones.Add((datos.Color.Id, datos.Talla.Id)) ? ErroresCatalogo.VarianteRepetida(datos.Color.Nombre, datos.Talla.Etiqueta) : null)
+                ?? (!combinaciones.Add((datos.Color.Id, datos.Talla.Id)) ? ErroresCatalogo.VarianteRepetida(datos.Color.Nombre, datos.Talla.CodigoParaSku) : null)
                 ?? (!skus.Add(Sku.Normalizar(datos.Sku)) ? ErroresCatalogo.SkuRepetido(Sku.Normalizar(datos.Sku)) : null);
             if (error is not null)
             {

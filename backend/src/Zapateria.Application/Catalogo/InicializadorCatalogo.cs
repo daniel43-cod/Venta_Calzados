@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Zapateria.Application.Abstracciones;
@@ -17,17 +16,9 @@ public interface IInicializadorCatalogo
 /// </summary>
 public sealed class InicializadorCatalogo(IZapateriaDbContext db, ILogger<InicializadorCatalogo> logger) : IInicializadorCatalogo
 {
-    /// <summary>EU: de la 17 (niño) a la 46 (adulto), enteras.</summary>
-    private const int PrimeraTallaEu = 17;
-    private const int UltimaTallaEu = 46;
-
-    /// <summary>US: de la 5 a la 13, con medias tallas.</summary>
-    private const decimal PrimeraTallaUs = 5m;
-    private const decimal UltimaTallaUs = 13m;
-    private const decimal PasoTallaUs = 0.5m;
-
-    /// <summary>El orden es el valor por 10, así se pueden intercalar medias tallas después (40.5 → 405).</summary>
-    private const int FactorOrden = 10;
+    /// <summary>De la 17 (niño) a la 46 (adulto). Las que falten se agregan desde el panel.</summary>
+    private const int PrimeraTalla = 17;
+    private const int UltimaTalla = 46;
 
     private static readonly (string Nombre, string Abreviatura, string? Hex)[] ColoresIniciales =
     [
@@ -57,19 +48,8 @@ public sealed class InicializadorCatalogo(IZapateriaDbContext db, ILogger<Inicia
         logger.LogInformation("Primera instalación: se sembraron tallas ({Tallas}) y colores ({Colores}).", sembroTallas, sembroColores);
     }
 
-    public static IEnumerable<Talla> TallasIniciales()
-    {
-        for (var valor = PrimeraTallaEu; valor <= UltimaTallaEu; valor++)
-        {
-            yield return new Talla(SistemaTalla.Eu, valor.ToString(CultureInfo.InvariantCulture), valor * FactorOrden);
-        }
-
-        for (var valor = PrimeraTallaUs; valor <= UltimaTallaUs; valor += PasoTallaUs)
-        {
-            var texto = valor.ToString("0.#", CultureInfo.InvariantCulture);
-            yield return new Talla(SistemaTalla.Us, texto, (int)(valor * FactorOrden));
-        }
-    }
+    public static IEnumerable<Talla> TallasIniciales() =>
+        Enumerable.Range(PrimeraTalla, UltimaTalla - PrimeraTalla + 1).Select(numero => new Talla(numero));
 
     private async Task<bool> SembrarTallasSiFaltanAsync(CancellationToken cancellationToken)
     {

@@ -10,17 +10,9 @@ public class SkuTests
         Assert.Equal("RX-NEG-40", Sku.Proponer("rx", "neg", "40"));
     }
 
-    [Fact]
-    public void Con_talla_us_lleva_el_prefijo_del_sistema()
-    {
-        var talla = new Talla(SistemaTalla.Us, "7.5", 1);
-
-        Assert.Equal("RX-NEG-US7.5", Sku.Proponer("RX", "NEG", talla.CodigoParaSku));
-    }
-
     [Theory]
     [InlineData("RX-NEG-40")]
-    [InlineData("rx-neg-us7.5")]
+    [InlineData("rx-neg-40.b")]
     [InlineData("A")]
     public void Mayusculas_numeros_punto_y_guion_son_validos(string sku)
     {

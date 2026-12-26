@@ -49,7 +49,7 @@ public sealed class ProductosCompletos(IZapateriaDbContext db, ImagenesProducto 
         p.PublicadoEn,
         p.Activo,
         p.Imagenes.Where(i => i.Activo).OrderBy(i => i.Orden).Select(ImagenDetalle).ToList(),
-        p.Variantes.OrderBy(v => v.Color.Nombre).ThenBy(v => v.Talla.Sistema).ThenBy(v => v.Talla.Orden).Select(VarianteDetalle).ToList());
+        p.Variantes.OrderBy(v => v.Color.Nombre).ThenBy(v => v.Talla.Numero).Select(VarianteDetalle).ToList());
 
     private ImagenDetalle ImagenDetalle(ProductoImagen i) => new(
         i.Id, i.ColorId, i.Orden, i.EsPrincipal, imagenes.Url(i.Clave, TamanoImagen.Miniatura), imagenes.Url(i.Clave, TamanoImagen.Grande));
@@ -57,7 +57,7 @@ public sealed class ProductosCompletos(IZapateriaDbContext db, ImagenesProducto 
     private static VarianteDetalle VarianteDetalle(ProductoVariante v) => new(
         v.Id,
         new ColorDeVariante(v.Color.Id, v.Color.Nombre, v.Color.Hex),
-        new TallaDeVariante(v.Talla.Id, v.Talla.Sistema, v.Talla.Valor, v.Talla.Etiqueta, v.Talla.Orden),
+        new TallaDeVariante(v.Talla.Id, v.Talla.Numero),
         v.Sku,
         v.CodigoBarras,
         v.OrigenCodigoBarras,

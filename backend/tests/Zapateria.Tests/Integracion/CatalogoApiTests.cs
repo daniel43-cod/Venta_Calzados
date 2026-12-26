@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using Zapateria.Application.Catalogo.Basicos;
 using Zapateria.Application.Comun;
-using Zapateria.Domain.Catalogo;
 
 namespace Zapateria.Tests.Integracion;
 
@@ -101,30 +100,43 @@ public class CatalogoApiTests(PostgresFixture postgres) : GestionApiDePrueba(pos
     }
 
     [Fact]
-    public async Task Las_tallas_se_listan_por_sistema_con_su_etiqueta()
+    public async Task Las_tallas_se_listan_de_menor_a_mayor()
     {
         var dueno = await ClienteConSesionAsync();
 
-        var eu = await dueno.GetFromJsonAsync<Pagina<TallaResumen>>("/api/tallas?sistema=eu", Json, CancellationToken);
-        var us = await dueno.GetFromJsonAsync<Pagina<TallaResumen>>("/api/tallas?sistema=us", Json, CancellationToken);
+        var tallas = await dueno.GetFromJsonAsync<Pagina<TallaResumen>>("/api/tallas", Json, CancellationToken);
+        var talla40 = await dueno.GetFromJsonAsync<Pagina<TallaResumen>>("/api/tallas?busqueda=40", Json, CancellationToken);
 
-        Assert.Equal(30, eu!.Total);
-        Assert.Equal(["17", "18"], eu.Elementos.Take(2).Select(t => t.Etiqueta));
-        Assert.Equal(17, us!.Total);
-        Assert.Equal("US 7.5", us.Elementos.Single(t => t.Valor == "7.5").Etiqueta);
+        Assert.Equal(30, tallas!.Total);
+        Assert.Equal(Enumerable.Range(17, 30), tallas.Elementos.Select(t => t.Numero));
+        Assert.Equal(40, Assert.Single(talla40!.Elementos).Numero);
     }
 
     [Fact]
-    public async Task Una_talla_repetida_en_el_mismo_sistema_responde_409()
+    public async Task Una_talla_repetida_responde_409()
     {
         var dueno = await ClienteConSesionAsync();
 
-        var nueva = await dueno.PostAsJsonAsync("/api/tallas", new SolicitudTalla(SistemaTalla.Us, "13.5", 135), Json, CancellationToken);
-        var repetida = await dueno.PostAsJsonAsync("/api/tallas", new SolicitudTalla(SistemaTalla.Eu, "40", 400), Json, CancellationToken);
+        var nueva = await dueno.PostAsJsonAsync("/api/tallas", new SolicitudTalla(47), Json, CancellationToken);
+        var repetida = await dueno.PostAsJsonAsync("/api/tallas", new SolicitudTalla(40), Json, CancellationToken);
 
         Assert.Equal(HttpStatusCode.Created, nueva.StatusCode);
-        Assert.Equal("US 13.5", (await LeerAsync<TallaResumen>(nueva)).Etiqueta);
+        Assert.Equal(47, (await LeerAsync<TallaResumen>(nueva)).Numero);
         Assert.Equal("talla.repetida", (await LeerAsync<Problema>(repetida)).Codigo);
+    }
+
+    [Theory]
+    [InlineData("40.5")]
+    [InlineData("0")]
+    [InlineData("61")]
+    public async Task Una_talla_con_decimales_o_fuera_de_rango_responde_400(string numero)
+    {
+        var dueno = await ClienteConSesionAsync();
+        using var cuerpo = new StringContent($"{{\"numero\":{numero}}}", System.Text.Encoding.UTF8, "application/json");
+
+        var respuesta = await dueno.PostAsync("/api/tallas", cuerpo, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
     }
 
     [Fact]

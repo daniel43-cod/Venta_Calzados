@@ -552,34 +552,20 @@ namespace Zapateria.Infrastructure.Persistence.Migraciones
                         .HasColumnType("bigint")
                         .HasColumnName("creado_por");
 
-                    b.Property<int>("Orden")
+                    b.Property<int>("Numero")
                         .HasColumnType("integer")
-                        .HasColumnName("orden");
-
-                    b.Property<string>("Sistema")
-                        .IsRequired()
-                        .HasMaxLength(2)
-                        .HasColumnType("character varying(2)")
-                        .HasColumnName("sistema");
-
-                    b.Property<string>("Valor")
-                        .IsRequired()
-                        .HasMaxLength(6)
-                        .HasColumnType("character varying(6)")
-                        .HasColumnName("valor");
+                        .HasColumnName("numero");
 
                     b.HasKey("Id")
                         .HasName("pk_tallas");
 
-                    b.HasIndex("Sistema", "Valor")
+                    b.HasIndex("Numero")
                         .IsUnique()
-                        .HasDatabaseName("ix_tallas_sistema_valor");
+                        .HasDatabaseName("ix_tallas_numero");
 
                     b.ToTable("tallas", null, t =>
                         {
-                            t.HasCheckConstraint("ck_tallas_sistema", "sistema IN ('eu', 'us')");
-
-                            t.HasCheckConstraint("ck_tallas_valor", "valor ~ '^[0-9A-Z.]{1,6}$'");
+                            t.HasCheckConstraint("ck_tallas_numero", "numero BETWEEN 1 AND 60");
                         });
                 });
 
