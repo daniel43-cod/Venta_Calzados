@@ -5,6 +5,8 @@
   <ItemGroup>
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <!-- Relational: AsSplitQuery para cargar un producto con variantes e imágenes sin multiplicar filas. No ata a PostgreSQL. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.16" />

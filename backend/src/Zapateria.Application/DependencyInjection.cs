@@ -1,5 +1,9 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using Zapateria.Application.Catalogo;
+using Zapateria.Application.Catalogo.Basicos;
+using Zapateria.Application.Catalogo.Imagenes;
+using Zapateria.Application.Catalogo.Productos;
 using Zapateria.Application.Usuarios;
 using Zapateria.Application.Usuarios.Autenticacion;
 using Zapateria.Application.Usuarios.Gestion;
@@ -14,6 +18,20 @@ public static class DependencyInjection
     {
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, includeInternalTypes: true);
         services.AddScoped<IInicializadorSeguridad, InicializadorSeguridad>();
+        services.AddScoped<IInicializadorCatalogo, InicializadorCatalogo>();
+        services.AddScoped<ImagenesProducto>();
+
+        // Catálogo
+        services.AddScoped<GestionMarcas>();
+        services.AddScoped<GestionCategorias>();
+        services.AddScoped<GestionColores>();
+        services.AddScoped<GestionTallas>();
+        services.AddScoped<ProductosCompletos>();
+        services.AddScoped<ListarProductos>();
+        services.AddScoped<ObtenerProducto>();
+        services.AddScoped<GestionProductos>();
+        services.AddScoped<GestionVariantes>();
+        services.AddScoped<GestionImagenesProducto>();
 
         // Autenticación y autorización
         services.AddSingleton<CacheActores>();

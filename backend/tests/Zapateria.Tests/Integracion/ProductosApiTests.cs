@@ -1,0 +1,417 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using Zapateria.Application.Catalogo.Basicos;
+using Zapateria.Application.Catalogo.Productos;
+using Zapateria.Application.Comun;
+using Zapateria.Domain.Catalogo;
+
+namespace Zapateria.Tests.Integracion;
+
+/// <summary>
+/// Productos, variantes y fotos por la API, con PostgreSQL y RustFS reales: creación con foto, variantes por lote
+/// con SKU propuesto, precio por rango de tallas, publicación, código de barras generado y búsqueda.
+/// </summary>
+public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) : GestionApiDePrueba(postgres)
+{
+    private const decimal PrecioBase = 100m;
+
+    private HttpClient? _dueno;
+    private (long Marca, long Categoria)? _referencias;
+
+    protected override Dictionary<string, string?> ConfiguracionAlmacenamiento() => rustfs.Configuracion($"prueba-{Guid.NewGuid():N}");
+
+    [Fact]
+    public async Task Se_crea_un_producto_sin_publicar_con_su_foto_principal()
+    {
+        var dueno = await DuenoAsync();
+
+        var respuesta = await CrearProductoAsync(dueno, "RX", ImagenesDePrueba.Png(800, 600));
+
+        Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
+        var producto = await LeerAsync<ProductoDetalle>(respuesta);
+        Assert.Equal($"/api/productos/{producto.Id}", respuesta.Headers.Location?.OriginalString);
+        Assert.Equal(("RX", false, true), (producto.Codigo, producto.Publicado, producto.Activo));
+        var imagen = Assert.Single(producto.Imagenes);
+        Assert.True(imagen.EsPrincipal);
+
+        using var http = new HttpClient();
+        var foto = await http.GetAsync(imagen.GrandeUrl, CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, foto.StatusCode);
+        Assert.Equal("image/webp", foto.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task Sin_foto_o_con_un_archivo_que_no_es_imagen_responde_400()
+    {
+        var dueno = await DuenoAsync();
+
+        var sinFoto = await CrearProductoAsync(dueno, "SF", imagen: null);
+        var texto = await CrearProductoAsync(dueno, "TX", "no soy una foto"u8.ToArray());
+
+        Assert.Equal(HttpStatusCode.BadRequest, sinFoto.StatusCode);
+        Assert.Equal("imagen.vacia", (await LeerAsync<Problema>(sinFoto)).Codigo);
+        Assert.Equal(HttpStatusCode.BadRequest, texto.StatusCode);
+        Assert.Equal("imagen.formato_no_permitido", (await LeerAsync<Problema>(texto)).Codigo);
+    }
+
+    [Fact]
+    public async Task Los_datos_del_producto_se_validan_en_el_servidor()
+    {
+        var dueno = await DuenoAsync();
+
+        var respuesta = await CrearProductoAsync(dueno, "R X", ImagenesDePrueba.Png(100, 100), precioBase: "0");
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        var errores = (await LeerAsync<Problema>(respuesta)).Errors!;
+        Assert.Contains("codigo", errores.Keys);
+        Assert.Contains("precioBase", errores.Keys);
+    }
+
+    [Fact]
+    public async Task El_codigo_del_producto_es_unico()
+    {
+        var dueno = await DuenoAsync();
+        await ProductoAsync(dueno, "RX");
+
+        var repetido = await CrearProductoAsync(dueno, "rx", ImagenesDePrueba.Png(100, 100));
+
+        Assert.Equal(HttpStatusCode.Conflict, repetido.StatusCode);
+        Assert.Equal("producto.codigo_repetido", (await LeerAsync<Problema>(repetido)).Codigo);
+    }
+
+    [Fact]
+    public async Task Quien_solo_ve_productos_los_lista_pero_no_los_crea()
+    {
+        var dueno = await DuenoAsync();
+        var producto = await ProductoAsync(dueno, "RX");
+        var (vendedor, _) = await UsuarioConSesionAsync("vendedora", "Vendedor");
+
+        var lista = await vendedor.GetFromJsonAsync<Pagina<ProductoResumen>>("/api/productos", Json, CancellationToken);
+        var detalle = await vendedor.GetAsync($"/api/productos/{producto.Id}", CancellationToken);
+        var creacion = await CrearProductoAsync(vendedor, "VD", ImagenesDePrueba.Png(100, 100));
+        var publicacion = await vendedor.PutAsJsonAsync(
+            $"/api/productos/{producto.Id}/publicacion", new SolicitudPublicacion(true), Json, CancellationToken);
+
+        Assert.Single(lista!.Elementos);
+        Assert.Equal(HttpStatusCode.OK, detalle.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, creacion.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, publicacion.StatusCode);
+    }
+
+    [Fact]
+    public async Task Las_variantes_se_crean_por_lote_con_sku_propuesto_y_precio_base()
+    {
+        var dueno = await DuenoAsync();
+        var producto = await ProductoAsync(dueno, "RX");
+        var negro = await ColorIdAsync(dueno, "NEG");
+        var cafe = await ColorIdAsync(dueno, "CAF");
+        var tallas = await TallaIdsAsync(dueno, SistemaTalla.Eu, "39", "40");
+        var us = await TallaIdsAsync(dueno, SistemaTalla.Us, "7.5");
+
+        var respuesta = await AgregarVariantesAsync(dueno, producto.Id, [negro, cafe], [.. tallas, .. us]);
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var variantes = (await LeerAsync<ProductoDetalle>(respuesta)).Variantes;
+        Assert.Equal(6, variantes.Count);
+        Assert.Contains(variantes, v => v.Sku == "RX-NEG-40");
+        Assert.Contains(variantes, v => v.Sku == "RX-CAF-US7.5" && v.Talla.Etiqueta == "US 7.5");
+        Assert.All(variantes, v => Assert.Equal(PrecioBase, v.Precio));
+    }
+
+    [Fact]
+    public async Task Una_variante_repetida_no_agrega_ninguna_del_lote()
+    {
+        var dueno = await DuenoAsync();
+        var producto = await ProductoAsync(dueno, "RX");
+        var negro = await ColorIdAsync(dueno, "NEG");
+        var tallas = await TallaIdsAsync(dueno, SistemaTalla.Eu, "39", "40");
+        (await AgregarVariantesAsync(dueno, producto.Id, [negro], [tallas[1]])).EnsureSuccessStatusCode();
+
+        var repetida = await AgregarVariantesAsync(dueno, producto.Id, [negro], tallas);
+
+        Assert.Equal(HttpStatusCode.Conflict, repetida.StatusCode);
+        Assert.Equal("variante.repetida", (await LeerAsync<Problema>(repetida)).Codigo);
+        Assert.Single((await DetalleAsync(dueno, producto.Id)).Variantes);
+    }
+
+    [Fact]
+    public async Task Un_rango_de_tallas_recibe_el_mismo_precio()
+    {
+        var dueno = await DuenoAsync();
+        var producto = await ProductoAsync(dueno, "NK");
+        var negro = await ColorIdAsync(dueno, "NEG");
+        var tallas = await TallaIdsAsync(dueno, SistemaTalla.Eu, "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42");
+        var conVariantes = await LeerAsync<ProductoDetalle>(await AgregarVariantesAsync(dueno, producto.Id, [negro], tallas));
+        var grandes = conVariantes.Variantes.Where(v => int.Parse(v.Talla.Valor, CultureInfo.InvariantCulture) >= 37).Select(v => v.Id).ToList();
+
+        var respuesta = await dueno.PutAsJsonAsync(
+            $"/api/productos/{producto.Id}/variantes/precio", new SolicitudPrecioVariantes(grandes, 150m), Json, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var precios = (await LeerAsync<ProductoDetalle>(respuesta)).Variantes.ToDictionary(v => v.Talla.Valor, v => v.Precio);
+        Assert.Equal(100m, precios["36"]);
+        Assert.Equal(150m, precios["37"]);
+        var resumen = (await ListarAsync(dueno, "?busqueda=nk")).Single();
+        Assert.Equal((100m, 150m, 11), (resumen.PrecioMinimo, resumen.PrecioMaximo, resumen.VariantesActivas));
+    }
+
+    [Fact]
+    public async Task Solo_se_publica_con_una_variante_activa_y_desactivar_lo_despublica()
+    {
+        var dueno = await DuenoAsync();
+        var producto = await ProductoAsync(dueno, "RX");
+
+        var sinVariantes = await PublicarAsync(dueno, producto.Id);
+        await AgregarVariantesAsync(dueno, producto.Id, [await ColorIdAsync(dueno, "NEG")], await TallaIdsAsync(dueno, SistemaTalla.Eu, "40"));
+        var publicado = await PublicarAsync(dueno, producto.Id);
+        var desactivado = await dueno.PutAsJsonAsync($"/api/productos/{producto.Id}/estado", new SolicitudEstado(false), Json, CancellationToken);
+
+        Assert.Equal("producto.publicar_sin_variantes", (await LeerAsync<Problema>(sinVariantes)).Codigo);
+        var detallePublicado = await LeerAsync<ProductoDetalle>(publicado);
+        Assert.True(detallePublicado.Publicado);
+        Assert.NotNull(detallePublicado.PublicadoEn);
+        var detalleDesactivado = await LeerAsync<ProductoDetalle>(desactivado);
+        Assert.Equal((false, false), (detalleDesactivado.Activo, detalleDesactivado.Publicado));
+    }
+
+    [Fact]
+    public async Task La_unica_variante_activa_de_un_publicado_no_se_desactiva()
+    {
+        var dueno = await DuenoAsync();
+        var producto = await ProductoAsync(dueno, "RX");
+        var conVariante = await LeerAsync<ProductoDetalle>(await AgregarVariantesAsync(
+            dueno, producto.Id, [await ColorIdAsync(dueno, "NEG")], await TallaIdsAsync(dueno, SistemaTalla.Eu, "40")));
+        await PublicarAsync(dueno, producto.Id);
+
+        var respuesta = await dueno.PutAsJsonAsync(
+            $"/api/productos/{producto.Id}/variantes/{conVariante.Variantes[0].Id}/estado", new SolicitudEstado(false), Json, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Conflict, respuesta.StatusCode);
+        Assert.Equal("variante.ultima_de_publicado", (await LeerAsync<Problema>(respuesta)).Codigo);
+    }
+
+    [Fact]
+    public async Task Se_genera_un_ean13_interno_que_no_reemplaza_uno_existente()
+    {
+        var dueno = await DuenoAsync();
+        var (producto, variante) = await ProductoConVarianteAsync(dueno, "RX");
+        var ruta = $"/api/productos/{producto.Id}/variantes/{variante.Id}/codigo-barras-generado";
+
+        var generado = await dueno.PostAsync(ruta, null, CancellationToken);
+        var otraVez = await dueno.PostAsync(ruta, null, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, generado.StatusCode);
+        var conCodigo = (await LeerAsync<ProductoDetalle>(generado)).Variantes.Single();
+        Assert.StartsWith("2", conCodigo.CodigoBarras);
+        Assert.True(CodigoBarras.EsEan13Valido(conCodigo.CodigoBarras!));
+        Assert.Equal(OrigenCodigoBarras.Generado, conCodigo.OrigenCodigoBarras);
+        Assert.Equal("variante.ya_tiene_codigo_barras", (await LeerAsync<Problema>(otraVez)).Codigo);
+    }
+
+    [Fact]
+    public async Task Sku_y_codigo_de_barras_son_unicos_en_todo_el_catalogo()
+    {
+        var dueno = await DuenoAsync();
+        var (primero, varianteA) = await ProductoConVarianteAsync(dueno, "AA");
+        var (segundo, varianteB) = await ProductoConVarianteAsync(dueno, "BB");
+        (await ActualizarVarianteAsync(dueno, primero.Id, varianteA.Id, varianteA.Sku, "7501234567893")).EnsureSuccessStatusCode();
+
+        var codigoRepetido = await ActualizarVarianteAsync(dueno, segundo.Id, varianteB.Id, varianteB.Sku, "7501234567893");
+        var skuRepetido = await ActualizarVarianteAsync(dueno, segundo.Id, varianteB.Id, varianteA.Sku, null);
+
+        Assert.Equal(HttpStatusCode.Conflict, codigoRepetido.StatusCode);
+        Assert.Equal("variante.codigo_barras_repetido", (await LeerAsync<Problema>(codigoRepetido)).Codigo);
+        Assert.Equal("variante.sku_repetido", (await LeerAsync<Problema>(skuRepetido)).Codigo);
+    }
+
+    [Fact]
+    public async Task Un_ean13_mal_escrito_responde_400()
+    {
+        var dueno = await DuenoAsync();
+        var (producto, variante) = await ProductoConVarianteAsync(dueno, "RX");
+
+        var respuesta = await ActualizarVarianteAsync(dueno, producto.Id, variante.Id, variante.Sku, "7501234567890");
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Contains("codigoBarras", (await LeerAsync<Problema>(respuesta)).Errors!.Keys);
+    }
+
+    [Fact]
+    public async Task Se_edita_una_variante_con_sus_medidas()
+    {
+        var dueno = await DuenoAsync();
+        var (producto, variante) = await ProductoConVarianteAsync(dueno, "RX");
+        var solicitud = new SolicitudVariante("rx-neg-40b", "12345678", OrigenCodigoBarras.Manual, 175.50m, 2, 26.5m, null, null, "Horma ancha");
+
+        var respuesta = await dueno.PutAsJsonAsync($"/api/productos/{producto.Id}/variantes/{variante.Id}", solicitud, Json, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var editada = (await LeerAsync<ProductoDetalle>(respuesta)).Variantes.Single();
+        Assert.Equal(("RX-NEG-40B", "12345678", 175.50m, 2), (editada.Sku, editada.CodigoBarras, editada.Precio, editada.ExistenciaMinima));
+        Assert.Equal(new MedidasVariante(26.5m, null, null, "Horma ancha"), editada.Medidas);
+    }
+
+    [Fact]
+    public async Task La_busqueda_encuentra_por_nombre_sku_y_codigo_de_barras()
+    {
+        var dueno = await DuenoAsync();
+        var (producto, variante) = await ProductoConVarianteAsync(dueno, "RX", nombre: "Runner Xtreme");
+        await ProductoAsync(dueno, "OT", nombre: "Sandalia Playa");
+        var conCodigo = await LeerAsync<ProductoDetalle>(await dueno.PostAsync(
+            $"/api/productos/{producto.Id}/variantes/{variante.Id}/codigo-barras-generado", null, CancellationToken));
+        var codigo = conCodigo.Variantes.Single().CodigoBarras!;
+
+        Assert.Equal("RX", (await ListarAsync(dueno, "?busqueda=xtreme")).Single().Codigo);
+        Assert.Equal("RX", (await ListarAsync(dueno, "?busqueda=neg-40")).Single().Codigo);
+        Assert.Equal("RX", (await ListarAsync(dueno, $"?busqueda={codigo}")).Single().Codigo);
+        Assert.Empty(await ListarAsync(dueno, $"?busqueda={codigo[..6]}"));
+        Assert.Equal(2, (await ListarAsync(dueno, "")).Count);
+        var resumen = (await ListarAsync(dueno, "?busqueda=runner")).Single();
+        Assert.NotNull(resumen.MiniaturaUrl);
+    }
+
+    [Fact]
+    public async Task Las_fotos_se_agregan_cambian_de_principal_y_se_quitan_salvo_la_ultima()
+    {
+        var dueno = await DuenoAsync();
+        var producto = await ProductoAsync(dueno, "RX");
+        var primera = producto.Imagenes.Single();
+
+        var conDos = await LeerAsync<ProductoDetalle>(await AgregarImagenAsync(dueno, producto.Id, await ColorIdAsync(dueno, "NEG")));
+        var segunda = conDos.Imagenes.Single(i => i.Id != primera.Id);
+        var principal = await dueno.PutAsync($"/api/productos/{producto.Id}/imagenes/{segunda.Id}/principal", null, CancellationToken);
+        var quitada = await dueno.DeleteAsync($"/api/productos/{producto.Id}/imagenes/{segunda.Id}", CancellationToken);
+        var ultima = await dueno.DeleteAsync($"/api/productos/{producto.Id}/imagenes/{primera.Id}", CancellationToken);
+
+        Assert.True((await LeerAsync<ProductoDetalle>(principal)).Imagenes.Single(i => i.Id == segunda.Id).EsPrincipal);
+        var restante = Assert.Single((await LeerAsync<ProductoDetalle>(quitada)).Imagenes);
+        Assert.Equal((primera.Id, true), (restante.Id, restante.EsPrincipal));
+        Assert.Equal(HttpStatusCode.Conflict, ultima.StatusCode);
+        Assert.Equal("imagen.ultima", (await LeerAsync<Problema>(ultima)).Codigo);
+    }
+
+    [Fact]
+    public async Task Un_producto_que_no_existe_responde_404()
+    {
+        var dueno = await DuenoAsync();
+
+        var respuesta = await dueno.GetAsync("/api/productos/999999", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
+        Assert.Equal("producto.no_encontrado", (await LeerAsync<Problema>(respuesta)).Codigo);
+    }
+
+    private async Task<HttpResponseMessage> CrearProductoAsync(
+        HttpClient cliente, string codigo, byte[]? imagen, string nombre = "Runner", string precioBase = "100.00")
+    {
+        var (marcaId, categoriaId) = await ReferenciasAsync();
+        using var formulario = new MultipartFormDataContent
+        {
+            { new StringContent(nombre), "nombre" },
+            { new StringContent(codigo), "codigo" },
+            { new StringContent(marcaId.ToString(CultureInfo.InvariantCulture)), "marcaId" },
+            { new StringContent(categoriaId.ToString(CultureInfo.InvariantCulture)), "categoriaId" },
+            { new StringContent("hombre"), "genero" },
+            { new StringContent(precioBase), "precioBase" },
+            { new StringContent("1.25"), "pesoLb" },
+        };
+        if (imagen is not null)
+        {
+            var archivo = new ByteArrayContent(imagen);
+            archivo.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+            formulario.Add(archivo, "imagen", "foto.png");
+        }
+
+        return await cliente.PostAsync("/api/productos", formulario, CancellationToken);
+    }
+
+    private async Task<ProductoDetalle> ProductoAsync(HttpClient cliente, string codigo, string nombre = "Runner")
+    {
+        var respuesta = await CrearProductoAsync(cliente, codigo, ImagenesDePrueba.Png(400, 300), nombre);
+        respuesta.EnsureSuccessStatusCode();
+        return await LeerAsync<ProductoDetalle>(respuesta);
+    }
+
+    private async Task<(ProductoDetalle Producto, VarianteDetalle Variante)> ProductoConVarianteAsync(
+        HttpClient cliente, string codigo, string nombre = "Runner")
+    {
+        var producto = await ProductoAsync(cliente, codigo, nombre);
+        var respuesta = await AgregarVariantesAsync(
+            cliente, producto.Id, [await ColorIdAsync(cliente, "NEG")], await TallaIdsAsync(cliente, SistemaTalla.Eu, "40"));
+        respuesta.EnsureSuccessStatusCode();
+        var detalle = await LeerAsync<ProductoDetalle>(respuesta);
+        return (detalle, detalle.Variantes.Single());
+    }
+
+    /// <summary>Una sola sesión del dueño por prueba: el inicio de sesión tiene límite de peticiones.</summary>
+    private async Task<HttpClient> DuenoAsync() => _dueno ??= await ClienteConSesionAsync();
+
+    /// <summary>Marca y categoría para los productos de la prueba, creadas una sola vez.</summary>
+    private async Task<(long Marca, long Categoria)> ReferenciasAsync()
+    {
+        if (_referencias is { } referencias)
+        {
+            return referencias;
+        }
+
+        var dueno = await DuenoAsync();
+        _referencias = (await CrearAsync(dueno, "/api/marcas", "Nike"), await CrearAsync(dueno, "/api/categorias", "Deportivo"));
+        return _referencias.Value;
+    }
+
+    private static async Task<long> CrearAsync(HttpClient cliente, string ruta, string nombre)
+    {
+        var creada = await cliente.PostAsJsonAsync(ruta, new SolicitudNombre(nombre), Json, CancellationToken);
+        creada.EnsureSuccessStatusCode();
+        return (await LeerAsync<ElementoCatalogo>(creada)).Id;
+    }
+
+    private static async Task<long> ColorIdAsync(HttpClient cliente, string abreviatura)
+    {
+        var colores = await cliente.GetFromJsonAsync<Pagina<ColorResumen>>($"/api/colores?busqueda={abreviatura}", Json, CancellationToken);
+        return colores!.Elementos.Single(c => c.Abreviatura == abreviatura).Id;
+    }
+
+    private static async Task<long[]> TallaIdsAsync(HttpClient cliente, SistemaTalla sistema, params string[] valores)
+    {
+        var tallas = await cliente.GetFromJsonAsync<Pagina<TallaResumen>>(
+            $"/api/tallas?sistema={sistema.ToString().ToLowerInvariant()}", Json, CancellationToken);
+        return [.. valores.Select(valor => tallas!.Elementos.Single(t => t.Valor == valor).Id)];
+    }
+
+    private static Task<HttpResponseMessage> AgregarVariantesAsync(HttpClient cliente, long productoId, long[] colores, long[] tallas) =>
+        cliente.PostAsJsonAsync(
+            $"/api/productos/{productoId}/variantes", new SolicitudAgregarVariantes(colores, tallas, null, 1), Json, CancellationToken);
+
+    private static Task<HttpResponseMessage> ActualizarVarianteAsync(
+        HttpClient cliente, long productoId, long varianteId, string sku, string? codigoBarras) =>
+        cliente.PutAsJsonAsync(
+            $"/api/productos/{productoId}/variantes/{varianteId}",
+            new SolicitudVariante(
+                sku, codigoBarras, codigoBarras is null ? null : OrigenCodigoBarras.Fabricante, PrecioBase, 1, null, null, null, null),
+            Json,
+            CancellationToken);
+
+    private static Task<HttpResponseMessage> PublicarAsync(HttpClient cliente, long productoId) =>
+        cliente.PutAsJsonAsync($"/api/productos/{productoId}/publicacion", new SolicitudPublicacion(true), Json, CancellationToken);
+
+    private static async Task<ProductoDetalle> DetalleAsync(HttpClient cliente, long productoId) =>
+        (await cliente.GetFromJsonAsync<ProductoDetalle>($"/api/productos/{productoId}", Json, CancellationToken))!;
+
+    private static async Task<IReadOnlyList<ProductoResumen>> ListarAsync(HttpClient cliente, string consulta) =>
+        (await cliente.GetFromJsonAsync<Pagina<ProductoResumen>>($"/api/productos{consulta}", Json, CancellationToken))!.Elementos;
+
+    private static async Task<HttpResponseMessage> AgregarImagenAsync(HttpClient cliente, long productoId, long colorId)
+    {
+        using var formulario = new MultipartFormDataContent
+        {
+            { new StringContent(colorId.ToString(CultureInfo.InvariantCulture)), "colorId" },
+        };
+        var archivo = new ByteArrayContent(ImagenesDePrueba.Jpeg(640, 480));
+        archivo.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
+        formulario.Add(archivo, "imagen", "foto.jpg");
+        return await cliente.PostAsync($"/api/productos/{productoId}/imagenes", formulario, CancellationToken);
+    }
+}
