@@ -1,5 +1,5 @@
 import { parametrosListado } from '../../lib/listados.ts'
-import { escribirConsultaListado, leerConsultaListado } from '../../lib/useConsultaEnUrl.ts'
+import { ESTADO_POR_DEFECTO, escribirConsultaListado, leerConsultaListado } from '../../lib/useConsultaEnUrl.ts'
 import { VALORES_GENERO, type ConsultaProductos, type FiltroPublicacion, type Genero } from './tipos.ts'
 
 const PUBLICACION_POR_DEFECTO: FiltroPublicacion = 'todos'
@@ -10,6 +10,23 @@ export const OPCIONES_PUBLICACION = [
   { valor: 'no_publicados', texto: 'No publicados' },
   { valor: 'todos', texto: 'Todos' },
 ] as const satisfies readonly { valor: FiltroPublicacion; texto: string }[]
+
+/** Los filtros del panel sin elegir. La búsqueda no entra: tiene su propia caja, siempre a la vista. */
+export const FILTROS_SIN_ELEGIR = {
+  publicacion: PUBLICACION_POR_DEFECTO,
+  estado: ESTADO_POR_DEFECTO,
+  marcaId: null,
+  categoriaId: null,
+  genero: null,
+} as const satisfies Partial<ConsultaProductos>
+
+type FiltroDelPanel = keyof typeof FILTROS_SIN_ELEGIR
+const FILTROS_DEL_PANEL = Object.keys(FILTROS_SIN_ELEGIR) as FiltroDelPanel[]
+
+/** Cuántos filtros del panel no están en su valor por defecto (el número del botón "Filtros" en el celular). */
+export function filtrosElegidos(consulta: ConsultaProductos): number {
+  return FILTROS_DEL_PANEL.filter((filtro) => consulta[filtro] !== FILTROS_SIN_ELEGIR[filtro]).length
+}
 
 /** Parámetros como los espera GET /api/productos; los filtros vacíos o en "todos" no se envían. */
 export function parametrosProductos(consulta: ConsultaProductos): string {

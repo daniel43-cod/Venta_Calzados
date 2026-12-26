@@ -1,8 +1,8 @@
-import { Plus } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Plus, SlidersHorizontal, X } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Aviso } from '../../components/ui/Aviso.tsx'
-import { clasesBoton } from '../../components/ui/Boton.tsx'
+import { Boton, clasesBoton } from '../../components/ui/Boton.tsx'
 import { Buscador } from '../../components/ui/Buscador.tsx'
 import { CampoSeleccion } from '../../components/ui/CampoSeleccion.tsx'
 import { Cargando } from '../../components/ui/Cargando.tsx'
@@ -21,13 +21,15 @@ import { usePerfil, tieneAlguno } from '../sesion/perfil.ts'
 import { Permisos } from '../sesion/permisos.ts'
 import { BotonesAccionProducto, ConfirmarAccionProducto, useAccionesProducto } from './AccionesProducto.tsx'
 import { useProductos } from './api.ts'
-import { OPCIONES_PUBLICACION } from './consulta.ts'
+import { FILTROS_SIN_ELEGIR, filtrosElegidos, OPCIONES_PUBLICACION } from './consulta.ts'
 import { MiniaturaProducto } from './MiniaturaProducto.tsx'
 import { GENEROS, textoGenero, type ConsultaProductos, type Genero, type ProductoResumen } from './tipos.ts'
 import { useConsultaProductos } from './useConsultaProductos.ts'
 
 const ENCABEZADOS = ['Producto', 'Marca y categoría', 'Género', 'Precio', 'Tallas', 'Tienda en línea', 'Estado'] as const
 const TODAS = ''
+const ID_FILTROS_ESTADO = 'filtros-estado-productos'
+const ID_FILTROS_CATALOGO = 'filtros-catalogo-productos'
 
 /**
  * Lista de productos con filtros en la dirección. Con productos.ver se consulta; crear, publicar y activar o
@@ -40,20 +42,27 @@ export function ListaProductos() {
   const puedeGestionar = tieneAlguno(usePerfil(), [Permisos.ProductosGestionar])
   const acciones = useAccionesProducto()
   const encabezados = puedeGestionar ? [...ENCABEZADOS, 'Acciones'] : ENCABEZADOS
-  const conFiltros =
-    consulta.busqueda !== '' || consulta.marcaId !== null || consulta.categoriaId !== null || consulta.genero !== null || consulta.publicacion !== 'todos'
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
+  const elegidos = filtrosElegidos(consulta)
+  const conFiltros = consulta.busqueda !== '' || elegidos > 0
+  // En el celular el panel se pliega; en escritorio (lg) siempre se ve, como el menú lateral.
+  const visibilidadPanel = filtrosAbiertos ? '' : 'max-lg:hidden'
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <Buscador valor={texto} alCambiar={setTexto} etiqueta="Buscar productos" placeholder="Buscar por nombre, código, SKU o código de barras" />
-        <Segmentado
-          etiqueta="Tienda en línea"
-          opciones={OPCIONES_PUBLICACION}
-          valor={consulta.publicacion}
-          alCambiar={(publicacion) => cambiar({ publicacion })}
-        />
-        <Segmentado etiqueta="Estado" opciones={OPCIONES_ESTADO} valor={consulta.estado} alCambiar={(estado) => cambiar({ estado })} />
+        <BotonFiltros abierto={filtrosAbiertos} elegidos={elegidos} alCambiar={() => setFiltrosAbiertos((abierto) => !abierto)} />
+        {/* En el celular el panel baja a su propia fila, debajo de Filtros y Nuevo producto. */}
+        <div id={ID_FILTROS_ESTADO} className={`flex w-full flex-wrap gap-3 max-lg:order-last lg:contents ${visibilidadPanel}`}>
+          <Segmentado
+            etiqueta="Tienda en línea"
+            opciones={OPCIONES_PUBLICACION}
+            valor={consulta.publicacion}
+            alCambiar={(publicacion) => cambiar({ publicacion })}
+          />
+          <Segmentado etiqueta="Estado" opciones={OPCIONES_ESTADO} valor={consulta.estado} alCambiar={(estado) => cambiar({ estado })} />
+        </div>
         {puedeGestionar && (
           <Link to={RUTA_NUEVO_PRODUCTO} className={clasesBoton('principal')}>
             <Plus aria-hidden="true" className="size-4.5" />
@@ -61,7 +70,14 @@ export function ListaProductos() {
           </Link>
         )}
       </div>
-      <Filtros consulta={consulta} cambiar={cambiar} />
+      <div id={ID_FILTROS_CATALOGO} className={`flex flex-col gap-3 ${visibilidadPanel}`}>
+        <Filtros consulta={consulta} cambiar={cambiar} />
+        {elegidos > 0 && (
+          <Boton variante="fantasma" className="self-end" icono={<X aria-hidden="true" className="size-4.5" />} onClick={() => cambiar(FILTROS_SIN_ELEGIR)}>
+            Quitar filtros
+          </Boton>
+        )}
+      </div>
       {acciones.errorDirecto && <Aviso tono="error">{acciones.errorDirecto}</Aviso>}
 
       <TarjetaListado>
@@ -103,6 +119,32 @@ export function ListaProductos() {
 
       {puedeGestionar && <ConfirmarAccionProducto {...acciones.confirmacion} procesando={acciones.procesando} />}
     </div>
+  )
+}
+
+type PropsBotonFiltros = { abierto: boolean; elegidos: number; alCambiar: () => void }
+
+/** Solo en el celular: abre o pliega el panel de filtros y dice cuántos hay elegidos. */
+function BotonFiltros({ abierto, elegidos, alCambiar }: PropsBotonFiltros) {
+  return (
+    <Boton
+      variante="secundario"
+      className="lg:hidden"
+      aria-expanded={abierto}
+      aria-controls={`${ID_FILTROS_ESTADO} ${ID_FILTROS_CATALOGO}`}
+      icono={<SlidersHorizontal aria-hidden="true" className="size-4.5" />}
+      onClick={alCambiar}
+    >
+      <span>
+        Filtros
+        {elegidos > 0 && (
+          <span className="tabular-nums">
+            {` (${elegidos}`}
+            <span className="sr-only"> {elegidos === 1 ? 'elegido' : 'elegidos'}</span>)
+          </span>
+        )}
+      </span>
+    </Boton>
   )
 }
 

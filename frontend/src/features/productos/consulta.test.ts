@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { escribirConsultaProductos, leerConsultaProductos, parametrosProductos } from './consulta.ts'
+import { escribirConsultaProductos, filtrosElegidos, FILTROS_SIN_ELEGIR, leerConsultaProductos, parametrosProductos } from './consulta.ts'
 import type { ConsultaProductos } from './tipos.ts'
 
 const sinFiltros: ConsultaProductos = {
@@ -71,5 +71,18 @@ describe('consulta de productos en la dirección', () => {
     const consulta = leerConsultaProductos(new URLSearchParams('marca=abc&categoria=-2&genero=otro&publicacion=x&pagina=0'))
 
     expect(consulta).toEqual({ ...sinFiltros, estado: 'activos' })
+  })
+})
+
+describe('filtrosElegidos', () => {
+  const porDefecto: ConsultaProductos = { ...sinFiltros, ...FILTROS_SIN_ELEGIR }
+
+  it('en los valores por defecto no cuenta ninguno, aunque haya búsqueda o página', () => {
+    expect(filtrosElegidos({ ...porDefecto, busqueda: 'runner', pagina: 3 })).toBe(0)
+  })
+
+  it('cuenta cada filtro del panel que se cambió', () => {
+    expect(filtrosElegidos({ ...porDefecto, estado: 'todos', marcaId: 3, genero: 'mujer' })).toBe(3)
+    expect(filtrosElegidos({ ...porDefecto, publicacion: 'publicados', categoriaId: 4 })).toBe(2)
   })
 })

@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router'
 import type { ConsultaListado, FiltroEstado } from './listados.ts'
 
-const ESTADO_POR_DEFECTO: FiltroEstado = 'activos'
+export const ESTADO_POR_DEFECTO: FiltroEstado = 'activos'
 const ESTADOS: readonly FiltroEstado[] = ['activos', 'inactivos', 'todos']
 
 function leerEstado(valor: string | null): FiltroEstado {
