@@ -1,19 +1,36 @@
 using Microsoft.EntityFrameworkCore;
 using Zapateria.Application.Abstracciones;
+using Zapateria.Domain.Catalogo;
 using Zapateria.Domain.Seguridad;
 
 namespace Zapateria.Infrastructure.Persistence;
 
 public class ZapateriaDbContext(DbContextOptions<ZapateriaDbContext> options) : DbContext(options), IZapateriaDbContext
 {
+    public const string NombreSecuenciaCodigosBarras = "codigos_barras_internos";
+
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<Rol> Roles => Set<Rol>();
     public DbSet<Permiso> Permisos => Set<Permiso>();
     public DbSet<TokenRefresco> TokensRefresco => Set<TokenRefresco>();
+    public DbSet<Marca> Marcas => Set<Marca>();
+    public DbSet<Categoria> Categorias => Set<Categoria>();
+    public DbSet<Color> Colores => Set<Color>();
+    public DbSet<Talla> Tallas => Set<Talla>();
+    public DbSet<Producto> Productos => Set<Producto>();
+    public DbSet<ProductoVariante> ProductoVariantes => Set<ProductoVariante>();
+    public DbSet<ProductoImagen> ProductoImagenes => Set<ProductoImagen>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasPostgresExtension("citext");
+
+        // pg_trgm: índices de trigramas para buscar por parte del nombre o del SKU.
+        modelBuilder.HasPostgresExtension("pg_trgm");
+
+        // Correlativo de los códigos de barras internos (EAN-13 con prefijo 2). Una secuencia no repite números
+        // aunque dos personas generen códigos al mismo tiempo.
+        modelBuilder.HasSequence<long>(NombreSecuenciaCodigosBarras).StartsAt(1).HasMax(CodigoBarras.CorrelativoMaximo);
 
         // Las configuraciones de cada tabla viven en clases IEntityTypeConfiguration
         // dentro de Persistence/Configuraciones y se cargan aquí.
