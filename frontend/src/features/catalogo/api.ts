@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api.ts'
-import { parametrosListado, type ConsultaListado, type Pagina } from '../../lib/listados.ts'
+import { parametrosListado, type ConsultaListado, type FiltroEstado, type Pagina } from '../../lib/listados.ts'
 import { TAMANO_PAGINA, TAMANO_PAGINA_MAXIMO } from '../../lib/reglas.ts'
 import type { DatosNombre, DatosTalla } from './esquemas.ts'
 import type { ConEstado, ElementoCatalogo, TallaResumen } from './tipos.ts'
@@ -10,6 +10,8 @@ const CLAVE_CATALOGO = 'catalogo'
 /** Los tres catálogos tienen los mismos endpoints: listar, crear, editar y activar o desactivar. */
 export type ApiCatalogo<T extends ConEstado, D> = {
   useLista: (consulta: ConsultaListado) => ReturnType<typeof useQuery<Pagina<T>>>
+  /** Todos los elementos para elegir en una lista desplegable (hasta el máximo por página que acepta la API). */
+  useParaElegir: (estado: FiltroEstado) => ReturnType<typeof useQuery<T[]>>
   useCrear: () => ReturnType<typeof useMutation<T, Error, D>>
   useActualizar: (id: number) => ReturnType<typeof useMutation<T, Error, D>>
   useCambiarEstado: () => ReturnType<typeof useMutation<T, Error, { id: number; activo: boolean }>>
@@ -35,6 +37,15 @@ function crearApiCatalogo<T extends ConEstado, D>(
         queryKey: [...clave, 'lista', consulta],
         queryFn: ({ signal }) => api<Pagina<T>>(`/${recurso}?${parametrosListado(consulta, tamanoPagina)}`, { senal: signal }),
         placeholderData: keepPreviousData,
+      }),
+    useParaElegir: (estado) =>
+      useQuery({
+        queryKey: [...clave, 'para-elegir', estado],
+        queryFn: async ({ signal }) => {
+          const consulta = { pagina: 1, busqueda: '', estado }
+          const pagina = await api<Pagina<T>>(`/${recurso}?${parametrosListado(consulta, TAMANO_PAGINA_MAXIMO)}`, { senal: signal })
+          return pagina.elementos
+        },
       }),
     useCrear: () => {
       const refrescar = useRefrescar()

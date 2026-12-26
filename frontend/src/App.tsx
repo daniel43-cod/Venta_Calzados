@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { BrowserRouter, Route, Routes } from 'react-router'
 import { Cargando } from './components/ui/Cargando.tsx'
 import { Permisos } from './features/sesion/permisos.ts'
 import { RequierePermiso } from './features/sesion/RequierePermiso.tsx'
@@ -19,6 +19,7 @@ const ListaRoles = lazy(() => import('./features/usuarios/ListaRoles.tsx').then(
 const SeccionCatalogo = lazy(() => import('./features/catalogo/SeccionCatalogo.tsx').then((m) => ({ default: m.SeccionCatalogo })))
 const ListaMarcas = lazy(() => import('./features/catalogo/PestanasCatalogo.tsx').then((m) => ({ default: m.ListaMarcas })))
 const ListaCategorias = lazy(() => import('./features/catalogo/PestanasCatalogo.tsx').then((m) => ({ default: m.ListaCategorias })))
+const ListaProductos = lazy(() => import('./features/productos/ListaProductos.tsx').then((m) => ({ default: m.ListaProductos })))
 const ListaTallas = lazy(() => import('./features/catalogo/PestanasCatalogo.tsx').then((m) => ({ default: m.ListaTallas })))
 
 export function App() {
@@ -34,8 +35,7 @@ export function App() {
               <Route path="mi-cuenta" element={<MiCuenta />} />
               <Route element={<RequierePermiso permisos={[Permisos.ProductosVer, Permisos.ProductosGestionar]} />}>
                 <Route path="productos" element={<SeccionCatalogo />}>
-                  {/* La pestaña Productos llega en el paso 6; mientras, la sección abre en Marcas. */}
-                  <Route index element={<Navigate to="marcas" replace />} />
+                  <Route index element={<ListaProductos />} />
                   <Route path="marcas" element={<ListaMarcas />} />
                   <Route path="categorias" element={<ListaCategorias />} />
                   <Route path="tallas" element={<ListaTallas />} />

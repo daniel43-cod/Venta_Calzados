@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parametrosProductos } from './consulta.ts'
+import { escribirConsultaProductos, leerConsultaProductos, parametrosProductos } from './consulta.ts'
 import type { ConsultaProductos } from './tipos.ts'
 
 const sinFiltros: ConsultaProductos = {
@@ -41,5 +41,35 @@ describe('parametrosProductos', () => {
       genero: 'nino',
       publicado: 'false',
     })
+  })
+})
+
+describe('consulta de productos en la dirección', () => {
+  it('una dirección vacía da la lista sin filtros (activos, todos los publicados y no publicados)', () => {
+    expect(leerConsultaProductos(new URLSearchParams())).toEqual({ ...sinFiltros, estado: 'activos' })
+  })
+
+  it('lo que se escribe se vuelve a leer igual', () => {
+    const consulta: ConsultaProductos = {
+      pagina: 3,
+      busqueda: 'runner',
+      estado: 'todos',
+      marcaId: 5,
+      categoriaId: 8,
+      genero: 'nina',
+      publicacion: 'publicados',
+    }
+
+    expect(leerConsultaProductos(escribirConsultaProductos(consulta))).toEqual(consulta)
+  })
+
+  it('los filtros por defecto no se escriben, para que la dirección quede corta', () => {
+    expect(escribirConsultaProductos({ ...sinFiltros, estado: 'activos' }).toString()).toBe('')
+  })
+
+  it('ignora valores que no entiende', () => {
+    const consulta = leerConsultaProductos(new URLSearchParams('marca=abc&categoria=-2&genero=otro&publicacion=x&pagina=0'))
+
+    expect(consulta).toEqual({ ...sinFiltros, estado: 'activos' })
   })
 })

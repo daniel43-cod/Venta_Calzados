@@ -4,8 +4,8 @@ import { EncabezadoPagina } from '../admin/EncabezadoPagina.tsx'
 
 export const RUTA_PRODUCTOS = '/admin/productos'
 
-/** La pestaña Productos se agrega en el paso 6 (lista y detalle de productos). */
 const PESTANAS = [
+  { texto: 'Productos', ruta: RUTA_PRODUCTOS },
   { texto: 'Marcas', ruta: `${RUTA_PRODUCTOS}/marcas` },
   { texto: 'Categorías', ruta: `${RUTA_PRODUCTOS}/categorias` },
   { texto: 'Tallas', ruta: `${RUTA_PRODUCTOS}/tallas` },
