@@ -48,3 +48,8 @@ export const TALLAS_MAXIMAS_POR_LOTE = TALLA_MAXIMA - TALLA_MINIMA + 1
 export const IMAGEN_MEGABYTES_MAXIMOS = 10
 export const IMAGEN_BYTES_MAXIMOS = IMAGEN_MEGABYTES_MAXIMOS * 1024 * 1024
 export const TIPOS_IMAGEN_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp'] as const
+
+// Códigos de barras (Zapateria.Domain/Catalogo/CodigoBarras.cs)
+export const CODIGO_BARRAS_LONGITUD_MINIMA = 8
+export const CODIGO_BARRAS_LONGITUD_MAXIMA = 14
+export const LONGITUD_EAN13 = 13

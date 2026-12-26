@@ -3,6 +3,7 @@ import { Pestanas } from '../../components/ui/Pestanas.tsx'
 import { EncabezadoPagina } from '../admin/EncabezadoPagina.tsx'
 
 export const RUTA_PRODUCTOS = '/admin/productos'
+export const RUTA_NUEVO_PRODUCTO = `${RUTA_PRODUCTOS}/nuevo`
 
 const PESTANAS = [
   { texto: 'Productos', ruta: RUTA_PRODUCTOS },

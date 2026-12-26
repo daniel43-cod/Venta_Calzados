@@ -14,6 +14,7 @@ import {
   TALLAS_MAXIMAS_POR_LOTE,
   TIPOS_IMAGEN_PERMITIDOS,
 } from '../../lib/reglas.ts'
+import { problemaDeCodigoBarras } from './codigoBarras.ts'
 import { VALORES_GENERO } from './tipos.ts'
 
 // Mismas reglas y mensajes que Application/Catalogo/Productos/Validadores.cs y ErroresImagenes.cs:
@@ -43,7 +44,28 @@ const tallaInicial = z.object({
     .int(MENSAJE_EXISTENCIA)
     .min(0, MENSAJE_EXISTENCIA)
     .max(EXISTENCIA_MINIMA_MAXIMA, MENSAJE_EXISTENCIA),
+  /** El de fábrica, si la caja lo trae; vacío = el sistema genera uno interno al guardar. */
+  codigoBarras: z
+    .string()
+    .trim()
+    .default('')
+    .superRefine((codigo, contexto) => {
+      const problema = problemaDeCodigoBarras(codigo)
+      if (problema) contexto.addIssue({ code: 'custom', message: problema })
+    }),
 })
+
+export const MENSAJE_CODIGO_EN_OTRA_TALLA = 'Ese código ya lo pusiste en otra talla; cada talla lleva su propio código de barras.'
+
+/** Marca el error en el campo de la talla que repite el código (la primera que lo usa queda bien). */
+function codigosSinRepetir(tallas: { codigoBarras: string }[], contexto: z.RefinementCtx): void {
+  const vistos = new Set<string>()
+  tallas.forEach(({ codigoBarras }, i) => {
+    if (codigoBarras === '') return
+    if (vistos.has(codigoBarras)) contexto.addIssue({ code: 'custom', path: [i, 'codigoBarras'], message: MENSAJE_CODIGO_EN_OTRA_TALLA })
+    vistos.add(codigoBarras)
+  })
+}
 
 /** Producto nuevo completo: datos generales, tallas con su existencia mínima y foto principal. */
 export const esquemaNuevoProducto = z.object({
@@ -80,9 +102,13 @@ export const esquemaNuevoProducto = z.object({
     .array(tallaInicial)
     .min(1, 'Elige al menos una talla.')
     .max(TALLAS_MAXIMAS_POR_LOTE, `Máximo ${TALLAS_MAXIMAS_POR_LOTE} tallas por vez.`)
-    .refine((tallas) => new Set(tallas.map((t) => t.tallaId)).size === tallas.length, 'Cada talla va una sola vez.'),
+    .refine((tallas) => new Set(tallas.map((t) => t.tallaId)).size === tallas.length, 'Cada talla va una sola vez.')
+    .superRefine(codigosSinRepetir),
+  /** En el formulario empieza vacía (null); al validar debe ser un archivo. */
   imagen: z
-    .instanceof(File, { error: 'Elige la foto principal.' })
+    .instanceof(File)
+    .nullable()
+    .pipe(z.instanceof(File, { error: 'Elige la foto principal.' }))
     .superRefine((archivo, contexto) => {
       const problema = problemaDeImagen(archivo)
       if (problema) contexto.addIssue({ code: 'custom', message: problema })
@@ -90,7 +116,7 @@ export const esquemaNuevoProducto = z.object({
 })
 
 /** Lo que tiene el formulario mientras se llena (la foto empieza vacía). */
-export type FormularioNuevoProducto = Omit<z.input<typeof esquemaNuevoProducto>, 'imagen'> & { imagen: File | null }
+export type FormularioNuevoProducto = z.input<typeof esquemaNuevoProducto>
 /** Lo que queda después de validar, listo para enviar. */
 export type DatosNuevoProducto = z.output<typeof esquemaNuevoProducto>
 
@@ -111,6 +137,7 @@ export function formularioNuevoProducto(datos: DatosNuevoProducto): FormData {
   datos.tallas.forEach((talla, i) => {
     formulario.append(`tallas[${i}].tallaId`, String(talla.tallaId))
     formulario.append(`tallas[${i}].existenciaMinima`, String(talla.existenciaMinima))
+    if (talla.codigoBarras) formulario.append(`tallas[${i}].codigoBarras`, talla.codigoBarras)
   })
   formulario.append('imagen', datos.imagen, datos.imagen.name)
   return formulario

@@ -21,6 +21,7 @@ const ListaMarcas = lazy(() => import('./features/catalogo/PestanasCatalogo.tsx'
 const ListaCategorias = lazy(() => import('./features/catalogo/PestanasCatalogo.tsx').then((m) => ({ default: m.ListaCategorias })))
 const ListaProductos = lazy(() => import('./features/productos/ListaProductos.tsx').then((m) => ({ default: m.ListaProductos })))
 const ListaTallas = lazy(() => import('./features/catalogo/PestanasCatalogo.tsx').then((m) => ({ default: m.ListaTallas })))
+const NuevoProducto = lazy(() => import('./features/productos/NuevoProducto.tsx').then((m) => ({ default: m.NuevoProducto })))
 
 export function App() {
   return (
@@ -33,6 +34,9 @@ export function App() {
             <Route element={<AdminLayout />}>
               <Route index element={<InicioPanel />} />
               <Route path="mi-cuenta" element={<MiCuenta />} />
+              <Route element={<RequierePermiso permisos={[Permisos.ProductosGestionar]} />}>
+                <Route path="productos/nuevo" element={<NuevoProducto />} />
+              </Route>
               <Route element={<RequierePermiso permisos={[Permisos.ProductosVer, Permisos.ProductosGestionar]} />}>
                 <Route path="productos" element={<SeccionCatalogo />}>
                   <Route index element={<ListaProductos />} />

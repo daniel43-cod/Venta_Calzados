@@ -1,4 +1,7 @@
+import { Plus } from 'lucide-react'
+import { Link } from 'react-router'
 import { Aviso } from '../../components/ui/Aviso.tsx'
+import { clasesBoton } from '../../components/ui/Boton.tsx'
 import { Buscador } from '../../components/ui/Buscador.tsx'
 import { CampoSeleccion } from '../../components/ui/CampoSeleccion.tsx'
 import { Cargando } from '../../components/ui/Cargando.tsx'
@@ -11,7 +14,10 @@ import { rangoDePrecios } from '../../lib/dinero.ts'
 import { useBusquedaRetardada } from '../../lib/useBusquedaRetardada.ts'
 import { OPCIONES_ESTADO } from '../../lib/useConsultaEnUrl.ts'
 import { apiCategorias, apiMarcas } from '../catalogo/api.ts'
+import { RUTA_NUEVO_PRODUCTO } from '../catalogo/SeccionCatalogo.tsx'
 import type { ElementoCatalogo } from '../catalogo/tipos.ts'
+import { usePerfil, tieneAlguno } from '../sesion/perfil.ts'
+import { Permisos } from '../sesion/permisos.ts'
 import { useProductos } from './api.ts'
 import { OPCIONES_PUBLICACION } from './consulta.ts'
 import { MiniaturaProducto } from './MiniaturaProducto.tsx'
@@ -21,11 +27,12 @@ import { useConsultaProductos } from './useConsultaProductos.ts'
 const ENCABEZADOS = ['Producto', 'Marca y categoría', 'Género', 'Precio', 'Tallas', 'Tienda en línea', 'Estado'] as const
 const TODAS = ''
 
-/** Lista de productos con filtros en la dirección. Con productos.ver se consulta; las acciones llegan en el paso 6.6. */
+/** Lista de productos con filtros en la dirección. Con productos.ver se consulta; crear pide productos.gestionar (las demás acciones llegan en el paso 6.6). */
 export function ListaProductos() {
   const { consulta, cambiar } = useConsultaProductos()
   const [texto, setTexto] = useBusquedaRetardada(consulta.busqueda, (busqueda) => cambiar({ busqueda }))
   const productos = useProductos(consulta)
+  const puedeGestionar = tieneAlguno(usePerfil(), [Permisos.ProductosGestionar])
   const conFiltros =
     consulta.busqueda !== '' || consulta.marcaId !== null || consulta.categoriaId !== null || consulta.genero !== null || consulta.publicacion !== 'todos'
 
@@ -40,6 +47,12 @@ export function ListaProductos() {
           alCambiar={(publicacion) => cambiar({ publicacion })}
         />
         <Segmentado etiqueta="Estado" opciones={OPCIONES_ESTADO} valor={consulta.estado} alCambiar={(estado) => cambiar({ estado })} />
+        {puedeGestionar && (
+          <Link to={RUTA_NUEVO_PRODUCTO} className={clasesBoton('principal')}>
+            <Plus aria-hidden="true" className="size-4.5" />
+            Nuevo producto
+          </Link>
+        )}
       </div>
       <Filtros consulta={consulta} cambiar={cambiar} />
 

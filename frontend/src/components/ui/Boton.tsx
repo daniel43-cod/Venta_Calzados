@@ -20,6 +20,11 @@ type Props = ComponentProps<'button'> & {
   requiereConexion?: boolean
 }
 
+/** Clases del botón, también para enlaces que se ven como botón (por ejemplo, "Nuevo producto"). */
+export function clasesBoton(variante: Variante = 'principal', extra = ''): string {
+  return `inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-4.5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dorado disabled:cursor-not-allowed disabled:opacity-55 ${ESTILOS[variante]} ${extra}`
+}
+
 /** Botón del panel. Mide 44 px de alto como mínimo (objetivo táctil de WCAG 2.2). */
 export function Boton({
   variante = 'principal',
@@ -41,7 +46,7 @@ export function Boton({
       disabled={disabled || cargando || bloqueadoSinConexion}
       aria-busy={cargando || undefined}
       title={bloqueadoSinConexion ? 'Sin conexión: no se pueden guardar cambios' : resto.title}
-      className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-4.5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dorado disabled:cursor-not-allowed disabled:opacity-55 ${ESTILOS[variante]} ${className}`}
+      className={clasesBoton(variante, className)}
       {...resto}
     >
       {cargando ? <LoaderCircle aria-hidden="true" className="size-4.5 animate-spin" /> : icono}

@@ -71,6 +71,23 @@ describe('esquemaNuevoProducto', () => {
     expect(errores({ ...valido, tallas: [{ tallaId: 10, existenciaMinima: 0 }] })).toEqual([])
   })
 
+  it('el código de fábrica es opcional; si viene, se limpia y debe ser válido en su talla', () => {
+    const datos = esquemaNuevoProducto.parse({ ...valido, tallas: [{ tallaId: 10, existenciaMinima: 1, codigoBarras: ' 7501234567893 ' }] })
+
+    expect(datos.tallas[0].codigoBarras).toBe('7501234567893')
+    expect(esquemaNuevoProducto.parse(valido).tallas[1].codigoBarras).toBe('')
+    expect(errores({ ...valido, tallas: [{ tallaId: 10, existenciaMinima: 1, codigoBarras: '7501234567890' }] })).toEqual([
+      'tallas.0.codigoBarras',
+    ])
+  })
+
+  it('un código de fábrica no se repite en dos tallas; las vacías no cuentan', () => {
+    const conCodigo = (tallaId: number, codigoBarras: string) => ({ tallaId, existenciaMinima: 1, codigoBarras })
+
+    expect(errores({ ...valido, tallas: [conCodigo(10, '7501234567893'), conCodigo(11, '7501234567893')] })).toEqual(['tallas.1.codigoBarras'])
+    expect(errores({ ...valido, tallas: [conCodigo(10, ''), conCodigo(11, ''), conCodigo(12, '12345678')] })).toEqual([])
+  })
+
   it('exige la foto principal', () => {
     const resultado = esquemaNuevoProducto.safeParse({ ...valido, imagen: null })
 
@@ -110,7 +127,8 @@ describe('problemaDeImagen', () => {
 
 describe('formularioNuevoProducto', () => {
   it('arma el multipart con las tallas por índice y la foto', () => {
-    const formulario = formularioNuevoProducto(esquemaNuevoProducto.parse({ ...valido, pesoLb: '1.25' }))
+    const tallas = [valido.tallas[0], { ...valido.tallas[1], codigoBarras: '7501234567893' }]
+    const formulario = formularioNuevoProducto(esquemaNuevoProducto.parse({ ...valido, pesoLb: '1.25', tallas }))
 
     expect(formulario.get('nombre')).toBe('Runner Xtreme')
     expect(formulario.get('codigo')).toBe('RX')
@@ -120,6 +138,8 @@ describe('formularioNuevoProducto', () => {
     expect(formulario.get('pesoLb')).toBe('1.25')
     expect(formulario.get('tallas[0].tallaId')).toBe('10')
     expect(formulario.get('tallas[1].existenciaMinima')).toBe('3')
+    expect(formulario.has('tallas[0].codigoBarras')).toBe(false)
+    expect(formulario.get('tallas[1].codigoBarras')).toBe('7501234567893')
     expect((formulario.get('imagen') as File).name).toBe('foto.png')
   })
 
@@ -128,5 +148,6 @@ describe('formularioNuevoProducto', () => {
 
     expect(formulario.has('descripcion')).toBe(false)
     expect(formulario.has('pesoLb')).toBe(false)
+    expect(formulario.has('tallas[0].codigoBarras')).toBe(false)
   })
 })
