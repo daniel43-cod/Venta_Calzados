@@ -21,13 +21,7 @@ public class AlmacenamientoTests(RustfsFixture rustfs) : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        var configuracion = rustfs.Configuracion($"pruebas-{Guid.NewGuid():N}");
-        configuracion["ConnectionStrings:Zapateria"] = "Host=127.0.0.1;Database=sin_uso"; // estas pruebas no usan la base
-
-        var servicios = new ServiceCollection().AddLogging();
-        servicios.AddApplication();
-        servicios.AddInfrastructure(new ConfigurationBuilder().AddInMemoryCollection(configuracion).Build());
-        _servicios = servicios.BuildServiceProvider(validateScopes: true);
+        _servicios = Proveedor(rustfs.Configuracion($"pruebas-{Guid.NewGuid():N}"));
 
         _alcance = _servicios.CreateAsyncScope();
         await _servicios.InicializarAlmacenamientoAsync(Cancelacion);
@@ -108,6 +102,30 @@ public class AlmacenamientoTests(RustfsFixture rustfs) : IAsyncLifetime
     public async Task Crear_el_bucket_otra_vez_no_falla()
     {
         await _servicios.InicializarAlmacenamientoAsync(Cancelacion);
+    }
+
+    [Fact]
+    public async Task Sin_almacen_encendido_se_detiene_con_un_mensaje_claro()
+    {
+        var configuracion = RustfsFixture.ConfiguracionSinUso();
+        configuracion["Almacenamiento:CrearBucketSiFalta"] = "true";
+        configuracion["Almacenamiento:ClaveAcceso"] = "sin-uso";
+        configuracion["Almacenamiento:ClaveSecreta"] = "sin-uso";
+        await using var servicios = Proveedor(configuracion);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => servicios.InicializarAlmacenamientoAsync(Cancelacion));
+
+        Assert.Contains("No se pudo conectar con el almacén de fotos", error.Message);
+        Assert.Contains("docker compose", error.Message);
+    }
+
+    private static ServiceProvider Proveedor(Dictionary<string, string?> configuracion)
+    {
+        configuracion["ConnectionStrings:Zapateria"] = "Host=127.0.0.1;Database=sin_uso"; // estas pruebas no usan la base
+        var servicios = new ServiceCollection().AddLogging();
+        servicios.AddApplication();
+        servicios.AddInfrastructure(new ConfigurationBuilder().AddInMemoryCollection(configuracion).Build());
+        return servicios.BuildServiceProvider(validateScopes: true);
     }
 
     private async Task<string> SubirAsync()

@@ -20,9 +20,20 @@ public static class InicializacionAlmacenamiento
         }
 
         var s3 = servicios.GetRequiredService<IAmazonS3>();
-        if (!await AmazonS3Util.DoesS3BucketExistV2Async(s3, opciones.Bucket))
+        try
         {
-            await s3.PutBucketAsync(opciones.Bucket, cancellationToken);
+            if (!await AmazonS3Util.DoesS3BucketExistV2Async(s3, opciones.Bucket))
+            {
+                await s3.PutBucketAsync(opciones.Bucket, cancellationToken);
+            }
+        }
+        catch (HttpRequestException error)
+        {
+            // Sin el almacén no se pueden guardar fotos: se detiene con un mensaje claro en vez del volcado del SDK.
+            throw new InvalidOperationException(
+                $"No se pudo conectar con el almacén de fotos en {opciones.UrlServicio}. " +
+                "Levántalo con: docker compose -f docker-compose.dev.yml up -d",
+                error);
         }
     }
 }
