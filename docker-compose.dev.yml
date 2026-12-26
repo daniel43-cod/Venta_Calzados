@@ -1,4 +1,7 @@
-# Solo para desarrollo local: PostgreSQL en el puerto 5433 de tu PC (el 5432 suele estar ocupado por un PostgreSQL instalado en Windows).
+# Solo para desarrollo local. Todo escucha en 127.0.0.1: accesible desde esta PC, no desde la red.
+# - PostgreSQL en el puerto 5433 (el 5432 suele estar ocupado por un PostgreSQL instalado en Windows).
+# - RustFS (compatible con S3) para las fotos: API en el 9000 y consola web en el 9001.
+#   Reemplaza a MinIO, que dejó de publicar imágenes de Docker. En producción se usa Amazon S3.
 services:
   db:
     image: postgres:17
@@ -8,9 +11,23 @@ services:
       POSTGRES_USER: zapateria
       POSTGRES_PASSWORD: zapateria_dev
     ports:
-      - "127.0.0.1:5433:5432"   # solo accesible desde esta PC, no desde la red
+      - "127.0.0.1:5433:5432"
     volumes:
       - zapateria-db-data:/var/lib/postgresql/data
 
+  almacen:
+    image: rustfs/rustfs:1.1.0
+    container_name: zapateria-almacen
+    environment:
+      RUSTFS_ACCESS_KEY: zapateria
+      RUSTFS_SECRET_KEY: zapateria_dev_rustfs
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports:
+      - "127.0.0.1:9000:9000"   # API S3
+      - "127.0.0.1:9001:9001"   # consola web
+    volumes:
+      - zapateria-almacen-data:/data
+
 volumes:
   zapateria-db-data:
+  zapateria-almacen-data:

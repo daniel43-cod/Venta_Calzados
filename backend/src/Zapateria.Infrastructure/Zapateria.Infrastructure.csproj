@@ -3,6 +3,10 @@
     <ProjectReference Include="..\Zapateria.Application\Zapateria.Application.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Las pruebas ejercitan clases internas (por ejemplo, el procesador de imágenes) sin hacerlas públicas. -->
+    <InternalsVisibleTo Include="Zapateria.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Fija la versión parcheada (la 10.0.2 que trae Microsoft.IdentityModel tiene una vulnerabilidad conocida) -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.16" />
@@ -11,5 +15,10 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageReference Include="EFCore.NamingConventions" Version="10.0.1" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.16" />
+    <!-- Fotos de productos: cliente S3 (también habla con RustFS en desarrollo) y procesamiento con SkiaSharp (MIT). -->
+    <PackageReference Include="AWSSDK.S3" Version="4.1.100.2" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <!-- Biblioteca nativa de Skia para el contenedor Linux de producción, sin depender de paquetes del sistema. -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
   </ItemGroup>
 </Project>
