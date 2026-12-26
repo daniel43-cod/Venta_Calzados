@@ -50,6 +50,64 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
     }
 
     [Fact]
+    public async Task Cada_talla_nace_con_su_codigo_de_barras_el_de_fabrica_o_uno_interno()
+    {
+        var dueno = await DuenoAsync();
+        var tallas = await TallaIdsAsync(dueno, 37, 38, 39);
+        const string deFabrica = "7501234567893";
+
+        var respuesta = await CrearProductoAsync(
+            dueno, "UR", ImagenesDePrueba.Png(100, 100),
+            tallas: [new TallaInicial(tallas[0], 1), new TallaInicial(tallas[1], 1, $" {deFabrica} "), new TallaInicial(tallas[2], 1)]);
+
+        Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
+        var variantes = (await LeerAsync<ProductoDetalle>(respuesta)).Variantes.OrderBy(v => v.Talla.Numero).ToList();
+        Assert.Equal((deFabrica, OrigenCodigoBarras.Fabricante), (variantes[1].CodigoBarras, variantes[1].OrigenCodigoBarras));
+        foreach (var generada in new[] { variantes[0], variantes[2] })
+        {
+            Assert.Equal(OrigenCodigoBarras.Generado, generada.OrigenCodigoBarras);
+            Assert.StartsWith("2", generada.CodigoBarras);
+            Assert.True(CodigoBarras.EsEan13Valido(generada.CodigoBarras!));
+        }
+
+        Assert.NotEqual(variantes[0].CodigoBarras, variantes[2].CodigoBarras);
+    }
+
+    [Fact]
+    public async Task Un_codigo_de_fabrica_que_ya_usa_otra_talla_no_crea_el_producto_ni_sube_la_foto()
+    {
+        var dueno = await DuenoAsync();
+        var (otro, variante) = await ProductoConVarianteAsync(dueno, "AA");
+        var talla41 = (await TallaIdsAsync(dueno, 41))[0];
+        var archivosAntes = await ArchivosEnAlmacenAsync();
+
+        var respuesta = await CrearProductoAsync(
+            dueno, "RX", ImagenesDePrueba.Png(100, 100), tallas: [new TallaInicial(talla41, 1, variante.CodigoBarras)]);
+
+        Assert.Equal(HttpStatusCode.Conflict, respuesta.StatusCode);
+        Assert.Equal("variante.codigo_barras_repetido", (await LeerAsync<Problema>(respuesta)).Codigo);
+        Assert.Equal(otro.Codigo, (await ListarAsync(dueno, "")).Single().Codigo);
+        Assert.Equal(archivosAntes, await ArchivosEnAlmacenAsync());
+    }
+
+    [Fact]
+    public async Task Un_codigo_de_fabrica_mal_escrito_o_repetido_entre_tallas_responde_400()
+    {
+        var dueno = await DuenoAsync();
+        var tallas = await TallaIdsAsync(dueno, 40, 41);
+
+        var malEscrito = await CrearProductoAsync(
+            dueno, "RX", ImagenesDePrueba.Png(100, 100), tallas: [new TallaInicial(tallas[0], 1, "7501234567890")]);
+        var repetido = await CrearProductoAsync(
+            dueno, "RX", ImagenesDePrueba.Png(100, 100),
+            tallas: [new TallaInicial(tallas[0], 1, "7501234567893"), new TallaInicial(tallas[1], 1, "7501234567893")]);
+
+        Assert.Contains("tallas[0].codigoBarras", (await LeerAsync<Problema>(malEscrito)).Errors!.Keys);
+        Assert.Contains("tallas", (await LeerAsync<Problema>(repetido)).Errors!.Keys);
+        Assert.Empty(await ListarAsync(dueno, ""));
+    }
+
+    [Fact]
     public async Task Sin_tallas_con_tallas_repetidas_o_un_minimo_negativo_responde_400_y_no_crea_nada()
     {
         var dueno = await DuenoAsync();
@@ -196,6 +254,8 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
         Assert.Contains(variantes, v => v.Sku == "RX-40");
         Assert.Contains(variantes, v => v.Sku == "RX-41" && v.Talla.Numero == 41);
         Assert.All(variantes, v => Assert.Equal(PrecioBase, v.Precio));
+        Assert.All(variantes, v => Assert.Equal(OrigenCodigoBarras.Generado, v.OrigenCodigoBarras));
+        Assert.Equal(4, variantes.Select(v => v.CodigoBarras).Distinct().Count());
     }
 
     [Fact]
@@ -271,6 +331,8 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
         var dueno = await DuenoAsync();
         var (producto, variante) = await ProductoConVarianteAsync(dueno, "RX");
         var ruta = $"/api/productos/{producto.Id}/variantes/{variante.Id}/codigo-barras-generado";
+        // Nace con código; se le quita (como si se hubiera borrado uno mal escaneado) para generar otro.
+        (await ActualizarVarianteAsync(dueno, producto.Id, variante.Id, variante.Sku, null)).EnsureSuccessStatusCode();
 
         var generado = await dueno.PostAsync(ruta, null, CancellationToken);
         var otraVez = await dueno.PostAsync(ruta, null, CancellationToken);
@@ -330,11 +392,9 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
     public async Task La_busqueda_encuentra_por_nombre_sku_y_codigo_de_barras()
     {
         var dueno = await DuenoAsync();
-        var (producto, variante) = await ProductoConVarianteAsync(dueno, "RX", nombre: "Runner Xtreme");
+        var (_, variante) = await ProductoConVarianteAsync(dueno, "RX", nombre: "Runner Xtreme");
         await ProductoAsync(dueno, "OT", nombre: "Sandalia Playa");
-        var conCodigo = await LeerAsync<ProductoDetalle>(await dueno.PostAsync(
-            $"/api/productos/{producto.Id}/variantes/{variante.Id}/codigo-barras-generado", null, CancellationToken));
-        var codigo = conCodigo.Variantes.Single().CodigoBarras!;
+        var codigo = variante.CodigoBarras!;
 
         Assert.Equal("RX", (await ListarAsync(dueno, "?busqueda=xtreme")).Single().Codigo);
         Assert.Equal("RX", (await ListarAsync(dueno, "?busqueda=rx-40")).Single().Codigo);
@@ -455,6 +515,10 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
         {
             formulario.Add(new StringContent(tallas[i].TallaId.ToString(CultureInfo.InvariantCulture)), $"tallas[{i}].tallaId");
             formulario.Add(new StringContent(tallas[i].ExistenciaMinima.ToString(CultureInfo.InvariantCulture)), $"tallas[{i}].existenciaMinima");
+            if (tallas[i].CodigoBarras is { } codigoBarras)
+            {
+                formulario.Add(new StringContent(codigoBarras), $"tallas[{i}].codigoBarras");
+            }
         }
 
         if (imagen is not null)

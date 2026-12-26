@@ -30,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<ObtenerProducto>();
         services.AddScoped<ProponerCodigoProducto>();
         services.AddScoped<GestionProductos>();
+        services.AddScoped<CodigosBarrasInternos>();
         services.AddScoped<VariantesNuevas>();
         services.AddScoped<GestionVariantes>();
         services.AddScoped<GestionImagenesProducto>();

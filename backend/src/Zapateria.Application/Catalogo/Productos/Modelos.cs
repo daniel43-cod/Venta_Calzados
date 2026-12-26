@@ -93,8 +93,11 @@ public sealed record SolicitudProducto(
     decimal PrecioBase,
     decimal? PesoLb) : IDatosGeneralesProducto;
 
-/// <summary>Una talla con la que nace el producto y cuántos pares deben quedar antes de avisar que se acaba.</summary>
-public sealed record TallaInicial(long TallaId, int ExistenciaMinima);
+/// <summary>
+/// Una talla con la que nace el producto y cuántos pares deben quedar antes de avisar que se acaba.
+/// El código de barras es el de fábrica, si la caja lo trae; sin él, el sistema genera uno interno.
+/// </summary>
+public sealed record TallaInicial(long TallaId, int ExistenciaMinima, string? CodigoBarras = null);
 
 /// <summary>
 /// Crea el producto completo de una vez: datos generales y sus tallas (al menos una). La foto principal llega aparte,

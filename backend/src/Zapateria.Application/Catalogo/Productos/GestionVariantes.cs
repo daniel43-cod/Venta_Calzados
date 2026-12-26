@@ -10,11 +10,8 @@ namespace Zapateria.Application.Catalogo.Productos;
 /// aquí se revisa contra los demás productos; dentro del mismo producto lo revisa el dominio.
 /// </summary>
 public sealed class GestionVariantes(
-    IZapateriaDbContext db, ProductosCompletos productos, VariantesNuevas variantesNuevas, ICorrelativoCodigosBarras correlativo)
+    IZapateriaDbContext db, ProductosCompletos productos, VariantesNuevas variantesNuevas, CodigosBarrasInternos codigosInternos)
 {
-    /// <summary>Intentos para generar un código libre (alguien pudo escribir a mano uno con prefijo 2).</summary>
-    public const int IntentosGenerarCodigo = 5;
-
     public async Task<Resultado<ProductoDetalle>> AgregarAsync(long productoId, SolicitudAgregarVariantes solicitud, CancellationToken cancellationToken)
     {
         var producto = await productos.CargarAsync(productoId, cancellationToken);
@@ -99,7 +96,7 @@ public sealed class GestionVariantes(
             return ErroresProductos.YaTieneCodigoBarras;
         }
 
-        var codigo = await CodigoLibreAsync(cancellationToken);
+        var codigo = await codigosInternos.LibreAsync(new HashSet<string>(), cancellationToken);
         if (codigo is null)
         {
             return ErroresProductos.SinCodigosLibres;
@@ -108,20 +105,6 @@ public sealed class GestionVariantes(
         var cambio = producto.ActualizarVariante(
             varianteId, variante.Sku, codigo, OrigenCodigoBarras.Generado, variante.Precio, variante.ExistenciaMinima, variante.Medidas);
         return await productos.GuardarAsync(producto, cambio, cancellationToken);
-    }
-
-    private async Task<string?> CodigoLibreAsync(CancellationToken cancellationToken)
-    {
-        for (var intento = 0; intento < IntentosGenerarCodigo; intento++)
-        {
-            var codigo = CodigoBarras.GenerarInterno(await correlativo.SiguienteAsync(cancellationToken));
-            if (!await db.ProductoVariantes.AnyAsync(v => v.CodigoBarras == codigo, cancellationToken))
-            {
-                return codigo;
-            }
-        }
-
-        return null;
     }
 
     private async Task<Error?> EnUsoAsync(string sku, string? codigo, long varianteId, CancellationToken cancellationToken)

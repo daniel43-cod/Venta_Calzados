@@ -49,6 +49,39 @@ public class SolicitudCrearProductoValidatorTests
         }
     }
 
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("   ", true)]
+    [InlineData("7501234567893", true)]
+    [InlineData("12345678", true)]
+    [InlineData("7501234567890", false)]
+    [InlineData("1234567", false)]
+    [InlineData("75012345A7893", false)]
+    public void El_codigo_de_fabrica_es_opcional_y_si_viene_debe_ser_valido(string? codigo, bool esperado)
+    {
+        var resultado = _validador.Validate(Solicitud(new TallaInicial(1, 1, codigo)));
+
+        Assert.Equal(esperado, resultado.IsValid);
+        if (!esperado)
+        {
+            Assert.Equal("Tallas[0].CodigoBarras", resultado.Errors[0].PropertyName);
+        }
+    }
+
+    [Fact]
+    public void Un_codigo_de_fabrica_no_se_repite_en_dos_tallas()
+    {
+        var solicitud = Solicitud(new TallaInicial(1, 1, "7501234567893"), new TallaInicial(2, 1, " 7501234567893"), new TallaInicial(3, 1));
+
+        Assert.Equal(["Tallas"], Campos(solicitud));
+    }
+
+    [Fact]
+    public void Las_tallas_sin_codigo_de_fabrica_no_cuentan_como_repetidas()
+    {
+        Assert.True(_validador.Validate(Solicitud(new TallaInicial(1, 1), new TallaInicial(2, 1, ""), new TallaInicial(3, 1))).IsValid);
+    }
+
     [Fact]
     public void Los_datos_generales_siguen_las_mismas_reglas_que_al_editar()
     {
