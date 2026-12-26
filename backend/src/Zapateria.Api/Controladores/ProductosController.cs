@@ -25,6 +25,18 @@ public sealed class ProductosController : ControllerBase
         [FromQuery] ConsultaProductos consulta, [FromServices] ListarProductos caso, CancellationToken cancellationToken) =>
         Ok(await caso.EjecutarAsync(consulta, cancellationToken));
 
+    /// <summary>
+    /// Código propuesto para un producto nuevo según su nombre (iniciales de cada palabra; si está en uso, RX2, RX3…).
+    /// Responde <c>codigo: null</c> si el nombre no permite proponer uno: entonces se escribe a mano.
+    /// </summary>
+    [HttpGet("codigo-propuesto")]
+    [ExigePermiso(Permisos.ProductosGestionar)]
+    [ProducesResponseType<CodigoPropuesto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ProponerCodigo(
+        [FromQuery] ConsultaCodigoPropuesto consulta, [FromServices] ProponerCodigoProducto caso, CancellationToken cancellationToken) =>
+        Ok(await caso.EjecutarAsync(consulta, cancellationToken));
+
     [HttpGet("{id:long}")]
     [ExigePermiso(Permisos.ProductosVer)]
     [ProducesResponseType<ProductoDetalle>(StatusCodes.Status200OK)]

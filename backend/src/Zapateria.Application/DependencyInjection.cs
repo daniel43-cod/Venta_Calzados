@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<ProductosCompletos>();
         services.AddScoped<ListarProductos>();
         services.AddScoped<ObtenerProducto>();
+        services.AddScoped<ProponerCodigoProducto>();
         services.AddScoped<GestionProductos>();
         services.AddScoped<VariantesNuevas>();
         services.AddScoped<GestionVariantes>();

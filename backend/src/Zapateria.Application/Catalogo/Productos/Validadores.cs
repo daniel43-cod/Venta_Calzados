@@ -4,7 +4,13 @@ using Zapateria.Domain.Catalogo;
 
 namespace Zapateria.Application.Catalogo.Productos;
 
-public sealed class ConsultaProductosValidator : ValidadorConsultaPaginada<ConsultaProductos>;
+public sealed class ConsultaProductosValidator : ValidadorConsultaPaginada<ConsultaProductos>
+{
+    public ConsultaProductosValidator()
+    {
+        RuleFor(c => c.Genero).IsInEnum().WithMessage("Ese género no existe.");
+    }
+}
 
 /// <summary>Reglas de los datos generales, iguales al crear y al editar.</summary>
 public abstract class ValidadorDatosGeneralesProducto<T> : AbstractValidator<T>
@@ -105,4 +111,13 @@ internal static class ReglasVariante
     public static IRuleBuilderOptions<T, decimal?> MedidaValida<T>(this IRuleBuilder<T, decimal?> regla) =>
         regla.Must(Medidas.CentimetrosValidos)
             .WithMessage($"La medida es opcional; si la escribes, debe ser mayor que cero y hasta {Medidas.CentimetrosMaximos} cm, con 2 decimales.");
+}
+
+public sealed class ConsultaCodigoPropuestoValidator : AbstractValidator<ConsultaCodigoPropuesto>
+{
+    public ConsultaCodigoPropuestoValidator()
+    {
+        RuleFor(c => c.Nombre).MaximumLength(Producto.NombreLongitudMaxima)
+            .WithMessage($"Máximo {Producto.NombreLongitudMaxima} caracteres.");
+    }
 }

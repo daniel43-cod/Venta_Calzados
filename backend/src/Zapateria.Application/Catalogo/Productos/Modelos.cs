@@ -13,6 +13,7 @@ public sealed record ConsultaProductos(
     string? Busqueda = null,
     long? MarcaId = null,
     long? CategoriaId = null,
+    Genero? Genero = null,
     bool? Publicado = null,
     bool? Activo = null) : IConsultaPaginada;
 
@@ -134,3 +135,9 @@ public sealed record SolicitudVariante(
 public sealed record SolicitudPrecioVariantes(IReadOnlyList<long> VarianteIds, decimal Precio);
 
 public sealed record SolicitudPublicacion(bool Publicado);
+
+/// <summary>Pedir el código propuesto mientras se escribe el nombre de un producto nuevo.</summary>
+public sealed record ConsultaCodigoPropuesto(string? Nombre);
+
+/// <summary>El primer código libre según la regla de iniciales; null si el nombre no permite proponer uno.</summary>
+public sealed record CodigoPropuesto(string? Codigo);

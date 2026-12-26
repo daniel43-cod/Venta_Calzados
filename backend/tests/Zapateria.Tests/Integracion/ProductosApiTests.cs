@@ -366,6 +366,59 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
     }
 
     [Fact]
+    public async Task Propone_el_primer_codigo_libre_con_las_iniciales_del_nombre()
+    {
+        var dueno = await DuenoAsync();
+
+        var libre = await CodigoPropuestoAsync(dueno, "Runner Xtreme");
+        await ProductoAsync(dueno, "RX");
+        await ProductoAsync(dueno, "RX2");
+        var ocupado = await CodigoPropuestoAsync(dueno, "Runner Xtreme");
+        var sinLetras = await CodigoPropuestoAsync(dueno, "¡¿ - !?");
+
+        Assert.Equal("RX", libre);
+        Assert.Equal("RX3", ocupado);
+        Assert.Null(sinLetras);
+    }
+
+    [Fact]
+    public async Task Solo_quien_crea_productos_pide_el_codigo_propuesto()
+    {
+        var (vendedor, _) = await UsuarioConSesionAsync("vendedora", "Vendedor");
+
+        var respuesta = await vendedor.GetAsync("/api/productos/codigo-propuesto?nombre=Runner", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Forbidden, respuesta.StatusCode);
+    }
+
+    [Fact]
+    public async Task La_lista_se_filtra_por_genero()
+    {
+        var dueno = await DuenoAsync();
+        (await CrearProductoAsync(dueno, "HO", ImagenesDePrueba.Png(100, 100))).EnsureSuccessStatusCode();
+        (await CrearProductoAsync(dueno, "MU", ImagenesDePrueba.Png(100, 100), genero: "mujer")).EnsureSuccessStatusCode();
+
+        var mujer = await ListarAsync(dueno, "?genero=mujer");
+
+        Assert.Equal(("MU", Genero.Mujer), (mujer.Single().Codigo, mujer.Single().Genero));
+        Assert.Equal(2, (await ListarAsync(dueno, "")).Count);
+    }
+
+    [Fact]
+    public async Task Un_valor_que_no_se_puede_convertir_responde_en_espanol_en_su_campo()
+    {
+        var dueno = await DuenoAsync();
+
+        // Antes respondía ASP.NET en inglés y con el campo en PascalCase ("Genero": "The value '7' is not valid…").
+        var genero = await dueno.GetAsync("/api/productos?genero=7", CancellationToken);
+        var marca = await dueno.GetAsync("/api/productos?marcaId=abc", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, genero.StatusCode);
+        Assert.Equal(["El valor «7» no es válido."], (await LeerAsync<Problema>(genero)).Errors!["genero"]);
+        Assert.Equal(["El valor «abc» no es válido."], (await LeerAsync<Problema>(marca)).Errors!["marcaId"]);
+    }
+
+    [Fact]
     public async Task Un_producto_que_no_existe_responde_404()
     {
         var dueno = await DuenoAsync();
@@ -383,7 +436,8 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
         byte[]? imagen,
         string nombre = "Runner",
         string precioBase = "100.00",
-        IReadOnlyList<TallaInicial>? tallas = null)
+        IReadOnlyList<TallaInicial>? tallas = null,
+        string genero = "hombre")
     {
         var (marcaId, categoriaId) = await ReferenciasAsync();
         tallas ??= [new TallaInicial((await TallaIdsAsync(cliente, 40))[0], 1)];
@@ -393,7 +447,7 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
             { new StringContent(codigo), "codigo" },
             { new StringContent(marcaId.ToString(CultureInfo.InvariantCulture)), "marcaId" },
             { new StringContent(categoriaId.ToString(CultureInfo.InvariantCulture)), "categoriaId" },
-            { new StringContent("hombre"), "genero" },
+            { new StringContent(genero), "genero" },
             { new StringContent(precioBase), "precioBase" },
             { new StringContent("1.25"), "pesoLb" },
         };
@@ -484,6 +538,10 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
 
     private static async Task<IReadOnlyList<ProductoResumen>> ListarAsync(HttpClient cliente, string consulta) =>
         (await cliente.GetFromJsonAsync<Pagina<ProductoResumen>>($"/api/productos{consulta}", Json, CancellationToken))!.Elementos;
+
+    private static async Task<string?> CodigoPropuestoAsync(HttpClient cliente, string nombre) =>
+        (await cliente.GetFromJsonAsync<CodigoPropuesto>(
+            $"/api/productos/codigo-propuesto?nombre={Uri.EscapeDataString(nombre)}", Json, CancellationToken))!.Codigo;
 
     private static async Task<HttpResponseMessage> AgregarImagenAsync(HttpClient cliente, long productoId)
     {

@@ -34,7 +34,9 @@ builder.Services
         // Las reglas (y sus mensajes en español) son solo las de FluentValidation: sin esto, ASP.NET exige por su cuenta
         // los campos no anulables y responde en inglés antes de llegar a FiltroValidacion.
         opciones.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+        ErroresDeEnlace.MensajesEnEspanol(opciones.ModelBindingMessageProvider);
     })
+    .ConfigureApiBehaviorOptions(opciones => opciones.InvalidModelStateResponseFactory = ErroresDeEnlace.Responder)
     .AddJsonOptions(opciones =>
         opciones.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 builder.Services.AddProblemDetails();

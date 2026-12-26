@@ -50,6 +50,11 @@ public sealed class ListarProductos(IZapateriaDbContext db, ImagenesProducto ima
             productos = productos.Where(p => p.CategoriaId == categoriaId);
         }
 
+        if (consulta.Genero is { } genero)
+        {
+            productos = productos.Where(p => p.Genero == genero);
+        }
+
         if (consulta.Publicado is { } publicado)
         {
             productos = productos.Where(p => p.Publicado == publicado);
@@ -84,5 +89,28 @@ public sealed class ObtenerProducto(ProductosCompletos productos)
     {
         var producto = await productos.CargarAsync(id, cancellationToken);
         return producto is null ? ErroresProductos.NoEncontrado : productos.Detalle(producto);
+    }
+}
+
+/// <summary>
+/// Propone el código de un producto nuevo (regla en <see cref="CodigoProducto"/>) y revisa en la base cuál está libre.
+/// Una sola consulta por la lista de candidatos, que usa el índice único de productos.codigo.
+/// </summary>
+public sealed class ProponerCodigoProducto(IZapateriaDbContext db)
+{
+    public async Task<CodigoPropuesto> EjecutarAsync(ConsultaCodigoPropuesto consulta, CancellationToken cancellationToken)
+    {
+        if (CodigoProducto.ProponerBase(consulta.Nombre) is not { } raiz)
+        {
+            return new CodigoPropuesto(null);
+        }
+
+        var candidatos = CodigoProducto.Candidatos(raiz);
+        var usados = (await db.Productos.AsNoTracking()
+                .Where(p => candidatos.Contains(p.Codigo))
+                .Select(p => p.Codigo)
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
+        return new CodigoPropuesto(candidatos.FirstOrDefault(c => !usados.Contains(c)));
     }
 }
