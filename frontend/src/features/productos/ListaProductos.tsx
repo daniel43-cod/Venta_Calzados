@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Aviso } from '../../components/ui/Aviso.tsx'
 import { clasesBoton } from '../../components/ui/Boton.tsx'
@@ -18,6 +19,7 @@ import { RUTA_NUEVO_PRODUCTO } from '../catalogo/SeccionCatalogo.tsx'
 import type { ElementoCatalogo } from '../catalogo/tipos.ts'
 import { usePerfil, tieneAlguno } from '../sesion/perfil.ts'
 import { Permisos } from '../sesion/permisos.ts'
+import { BotonesAccionProducto, ConfirmarAccionProducto, useAccionesProducto } from './AccionesProducto.tsx'
 import { useProductos } from './api.ts'
 import { OPCIONES_PUBLICACION } from './consulta.ts'
 import { MiniaturaProducto } from './MiniaturaProducto.tsx'
@@ -27,12 +29,17 @@ import { useConsultaProductos } from './useConsultaProductos.ts'
 const ENCABEZADOS = ['Producto', 'Marca y categoría', 'Género', 'Precio', 'Tallas', 'Tienda en línea', 'Estado'] as const
 const TODAS = ''
 
-/** Lista de productos con filtros en la dirección. Con productos.ver se consulta; crear pide productos.gestionar (las demás acciones llegan en el paso 6.6). */
+/**
+ * Lista de productos con filtros en la dirección. Con productos.ver se consulta; crear, publicar y activar o
+ * desactivar piden productos.gestionar (la API también lo impide).
+ */
 export function ListaProductos() {
   const { consulta, cambiar } = useConsultaProductos()
   const [texto, setTexto] = useBusquedaRetardada(consulta.busqueda, (busqueda) => cambiar({ busqueda }))
   const productos = useProductos(consulta)
   const puedeGestionar = tieneAlguno(usePerfil(), [Permisos.ProductosGestionar])
+  const acciones = useAccionesProducto()
+  const encabezados = puedeGestionar ? [...ENCABEZADOS, 'Acciones'] : ENCABEZADOS
   const conFiltros =
     consulta.busqueda !== '' || consulta.marcaId !== null || consulta.categoriaId !== null || consulta.genero !== null || consulta.publicacion !== 'todos'
 
@@ -55,6 +62,7 @@ export function ListaProductos() {
         )}
       </div>
       <Filtros consulta={consulta} cambiar={cambiar} />
+      {acciones.errorDirecto && <Aviso tono="error">{acciones.errorDirecto}</Aviso>}
 
       <TarjetaListado>
         {productos.isPending ? (
@@ -67,9 +75,19 @@ export function ListaProductos() {
           <ListadoVacio>{conFiltros ? 'Ningún producto coincide con los filtros.' : 'No hay productos en esta lista.'}</ListadoVacio>
         ) : (
           <>
-            <Tabla etiqueta="Productos" encabezados={ENCABEZADOS}>
+            <Tabla etiqueta="Productos" encabezados={encabezados}>
               {productos.data.elementos.map((producto) => (
-                <FilaProducto key={producto.id} producto={producto} />
+                <FilaProducto key={producto.id} producto={producto}>
+                  {puedeGestionar && (
+                    <td className="px-2 py-1">
+                      <BotonesAccionProducto
+                        producto={producto}
+                        procesando={acciones.procesando}
+                        alPedir={(accion) => acciones.pedir({ accion, producto })}
+                      />
+                    </td>
+                  )}
+                </FilaProducto>
               ))}
             </Tabla>
             <Paginacion
@@ -82,6 +100,8 @@ export function ListaProductos() {
           </>
         )}
       </TarjetaListado>
+
+      {puedeGestionar && <ConfirmarAccionProducto {...acciones.confirmacion} procesando={acciones.procesando} />}
     </div>
   )
 }
@@ -142,7 +162,8 @@ function idElegido(valor: string): number | null {
   return valor === TODAS ? null : Number(valor)
 }
 
-function FilaProducto({ producto }: { producto: ProductoResumen }) {
+/** Una fila; children son las celdas extra (las acciones, solo para quien gestiona). */
+function FilaProducto({ producto, children }: { producto: ProductoResumen; children?: ReactNode }) {
   const precio = rangoDePrecios(producto.precioMinimo, producto.precioMaximo)
   return (
     <tr>
@@ -179,6 +200,7 @@ function FilaProducto({ producto }: { producto: ProductoResumen }) {
       <td className="px-4 py-2.5 text-right">
         <PastillaEstado activo={producto.activo} />
       </td>
+      {children}
     </tr>
   )
 }

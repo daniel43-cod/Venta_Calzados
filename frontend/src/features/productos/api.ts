@@ -26,6 +26,29 @@ export function useCrearProducto() {
 }
 
 /**
+ * Publica o despublica en la tienda en línea. La API exige que esté activo y con al menos una talla activa.
+ * Devuelve el producto completo, que aquí no se usa: la lista se vuelve a pedir.
+ */
+export function useCambiarPublicacion() {
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, publicado }: { id: number; publicado: boolean }) =>
+      api<unknown>(`/productos/${id}/publicacion`, { metodo: 'PUT', cuerpo: { publicado } }),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: CLAVE_PRODUCTOS }),
+  })
+}
+
+/** Activa o desactiva. Desactivar también lo despublica; activar no lo vuelve a publicar (decisión del dueño). */
+export function useCambiarEstadoProducto() {
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, activo }: { id: number; activo: boolean }) =>
+      api<unknown>(`/productos/${id}/estado`, { metodo: 'PUT', cuerpo: { activo } }),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: CLAVE_PRODUCTOS }),
+  })
+}
+
+/**
  * Código propuesto para el nombre que se está escribiendo (el llamador le pasa el nombre ya retardado).
  * Sin nombre no pregunta. No se guarda en caché: otro producto pudo tomar el código mientras tanto.
  */
