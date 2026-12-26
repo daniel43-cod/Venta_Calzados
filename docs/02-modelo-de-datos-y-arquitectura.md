@@ -105,10 +105,10 @@ Todas las tablas llevan `id` (bigint autoincremental), `creado_en`, `creado_por`
 | Tabla | Columnas clave | Relaciones |
 | --- | --- | --- |
 | `marcas`, `categorias` | nombre | una marca y una categoría por producto |
-| `colores` | nombre |  |
-| `tallas` | valor en talla US (p. ej. “7”, “7.5”), orden |  |
-| `productos` | nombre, genero, descripcion, precio\_base, peso\_lb, publicado, publicado\_en | marca, categoría; tiene muchas variantes e imágenes |
-| `producto_variantes` | sku (único), codigo\_barras (único, opcional), codigo\_barras\_generado, existencia\_minima, largo\_plantilla\_cm, alto\_cm, ancho\_cm (opcionales), descripcion\_medidas (texto libre opcional) | producto, color, talla; única por producto + color + talla |
+| `colores` | nombre (único), abreviatura (única, 2 a 4 letras, forma parte del SKU), hex (opcional, para el círculo del color real) |  |
+| `tallas` | sistema (eu o us), valor (p. ej. “40”, “7.5”, “13.5C”), orden; única por sistema + valor. Cada variante usa la talla como viene en la caja, sin equivalencia automática |  |
+| `productos` | nombre, codigo (único, prefijo del SKU), genero (hombre, mujer, unisex, niño, niña), descripcion, precio\_base (precio que se propone a las variantes), peso\_lb (opcional), publicado, publicado\_en | marca, categoría; tiene muchas variantes e imágenes |
+| `producto_variantes` | sku (único), codigo\_barras (único, opcional), origen\_codigo\_barras (fabricante, manual o generado), precio (de venta, propio de cada variante), existencia\_minima, largo\_plantilla\_cm, alto\_cm, ancho\_cm (opcionales), descripcion\_medidas (texto libre opcional) | producto, color, talla; única por producto + color + talla |
 | `producto_imagenes` | s3\_key, orden, es\_principal | producto; color opcional |
 
 ### Inventario
@@ -210,4 +210,5 @@ En desarrollo, un `docker-compose.dev.yml` levanta PostgreSQL local, y la API y 
 - [ ] Si el cliente rechaza el paquete o no lo encuentran, el pedido pasa a Devuelto y los pares regresan al inventario al llegar de vuelta a la tienda (decidido).
 - [ ] Los números llevan prefijo y correlativo: V-000123 para ventas y P-000045 para pedidos (decidido).
 - [x] PostgreSQL va en el mismo VPS, en un contenedor Docker.
-- [x] Las tallas se registran en sistema US.
+- [x] Las tallas se registran en sistema EU o US, según venga marcada la caja; EU es el principal (cambió en la Entrega 1, antes solo US).
+- [x] El precio de venta es por variante; el precio base del producto solo se propone (Entrega 1).
