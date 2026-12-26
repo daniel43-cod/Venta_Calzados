@@ -68,7 +68,20 @@ public sealed record ProductoDetalle(
     IReadOnlyList<ImagenDetalle> Imagenes,
     IReadOnlyList<VarianteDetalle> Variantes);
 
-/// <summary>Datos generales de un producto, para crearlo (con su primera foto aparte) o editarlo.</summary>
+/// <summary>Datos generales de un producto: los mismos al crearlo y al editarlo, con las mismas reglas.</summary>
+public interface IDatosGeneralesProducto
+{
+    string Nombre { get; }
+    string Codigo { get; }
+    long MarcaId { get; }
+    long CategoriaId { get; }
+    Genero Genero { get; }
+    string? Descripcion { get; }
+    decimal PrecioBase { get; }
+    decimal? PesoLb { get; }
+}
+
+/// <summary>Editar los datos generales de un producto.</summary>
 public sealed record SolicitudProducto(
     string Nombre,
     string Codigo,
@@ -77,7 +90,25 @@ public sealed record SolicitudProducto(
     Genero Genero,
     string? Descripcion,
     decimal PrecioBase,
-    decimal? PesoLb);
+    decimal? PesoLb) : IDatosGeneralesProducto;
+
+/// <summary>Una talla con la que nace el producto y cuántos pares deben quedar antes de avisar que se acaba.</summary>
+public sealed record TallaInicial(long TallaId, int ExistenciaMinima);
+
+/// <summary>
+/// Crea el producto completo de una vez: datos generales y sus tallas (al menos una). La foto principal llega aparte,
+/// en el mismo formulario. Cada talla toma el precio base; los precios distintos se ajustan después en el detalle.
+/// </summary>
+public sealed record SolicitudCrearProducto(
+    string Nombre,
+    string Codigo,
+    long MarcaId,
+    long CategoriaId,
+    Genero Genero,
+    string? Descripcion,
+    decimal PrecioBase,
+    decimal? PesoLb,
+    IReadOnlyList<TallaInicial> Tallas) : IDatosGeneralesProducto;
 
 /// <summary>
 /// Crea una variante por cada talla elegida, con SKU propuesto.

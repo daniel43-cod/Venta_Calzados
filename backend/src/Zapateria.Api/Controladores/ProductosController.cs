@@ -32,7 +32,7 @@ public sealed class ProductosController : ControllerBase
     public async Task<IActionResult> Obtener(long id, [FromServices] ObtenerProducto caso, CancellationToken cancellationToken) =>
         Responder(await caso.EjecutarAsync(id, cancellationToken));
 
-    /// <summary>Crea el producto sin publicar, con su primera foto (JPEG, PNG o WebP de hasta 10 MB).</summary>
+    /// <summary>Crea el producto completo sin publicar: datos, tallas (tallas[i].tallaId y tallas[i].existenciaMinima) y foto principal (JPEG, PNG o WebP de hasta 10 MB).</summary>
     [HttpPost]
     [ExigePermiso(Permisos.ProductosGestionar)]
     [Consumes("multipart/form-data")]
@@ -43,7 +43,7 @@ public sealed class ProductosController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Crear(
-        [FromForm] SolicitudProducto solicitud,
+        [FromForm] SolicitudCrearProducto solicitud,
         IFormFile? imagen,
         [FromServices] GestionProductos caso,
         CancellationToken cancellationToken)

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Amazon.S3;
 using Zapateria.Application.Catalogo.Basicos;
 using Zapateria.Application.Catalogo.Productos;
 using Zapateria.Application.Comun;
@@ -10,29 +11,35 @@ using Zapateria.Domain.Catalogo;
 namespace Zapateria.Tests.Integracion;
 
 /// <summary>
-/// Productos, variantes y fotos por la API, con PostgreSQL y RustFS reales: creación con foto, variantes por lote
-/// con SKU propuesto, precio por rango de tallas, publicación, código de barras generado y búsqueda.
+/// Productos, variantes y fotos por la API, con PostgreSQL y RustFS reales: creación completa de una vez
+/// (datos, tallas y foto), variantes por lote con SKU propuesto, precio por rango de tallas, publicación, código de barras generado y búsqueda.
 /// </summary>
 public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) : GestionApiDePrueba(postgres)
 {
     private const decimal PrecioBase = 100m;
 
+    private readonly string _bucket = $"prueba-{Guid.NewGuid():N}";
     private HttpClient? _dueno;
     private (long Marca, long Categoria)? _referencias;
 
-    protected override Dictionary<string, string?> ConfiguracionAlmacenamiento() => rustfs.Configuracion($"prueba-{Guid.NewGuid():N}");
+    protected override Dictionary<string, string?> ConfiguracionAlmacenamiento() => rustfs.Configuracion(_bucket);
 
     [Fact]
-    public async Task Se_crea_un_producto_sin_publicar_con_su_foto_principal()
+    public async Task Se_crea_el_producto_completo_de_una_vez_sin_publicar()
     {
         var dueno = await DuenoAsync();
+        var tallas = await TallaIdsAsync(dueno, 40, 38);
 
-        var respuesta = await CrearProductoAsync(dueno, "RX", ImagenesDePrueba.Png(800, 600));
+        var respuesta = await CrearProductoAsync(
+            dueno, "rx", ImagenesDePrueba.Png(800, 600), tallas: [new TallaInicial(tallas[0], 3), new TallaInicial(tallas[1], 1)]);
 
         Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
         var producto = await LeerAsync<ProductoDetalle>(respuesta);
         Assert.Equal($"/api/productos/{producto.Id}", respuesta.Headers.Location?.OriginalString);
         Assert.Equal(("RX", false, true), (producto.Codigo, producto.Publicado, producto.Activo));
+        Assert.Equal(
+            [(38, "RX-38", 1, PrecioBase, true), (40, "RX-40", 3, PrecioBase, true)],
+            producto.Variantes.Select(v => (v.Talla.Numero, v.Sku, v.ExistenciaMinima, v.Precio, v.Activo)));
         var imagen = Assert.Single(producto.Imagenes);
         Assert.True(imagen.EsPrincipal);
 
@@ -40,6 +47,66 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
         var foto = await http.GetAsync(imagen.GrandeUrl, CancellationToken);
         Assert.Equal(HttpStatusCode.OK, foto.StatusCode);
         Assert.Equal("image/webp", foto.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task Sin_tallas_con_tallas_repetidas_o_un_minimo_negativo_responde_400_y_no_crea_nada()
+    {
+        var dueno = await DuenoAsync();
+        var talla40 = (await TallaIdsAsync(dueno, 40))[0];
+
+        var sinTallas = await CrearProductoAsync(dueno, "RX", ImagenesDePrueba.Png(100, 100), tallas: []);
+        var repetidas = await CrearProductoAsync(
+            dueno, "RX", ImagenesDePrueba.Png(100, 100), tallas: [new TallaInicial(talla40, 1), new TallaInicial(talla40, 2)]);
+        var minimoNegativo = await CrearProductoAsync(dueno, "RX", ImagenesDePrueba.Png(100, 100), tallas: [new TallaInicial(talla40, -1)]);
+
+        Assert.Contains("tallas", (await LeerAsync<Problema>(sinTallas)).Errors!.Keys);
+        Assert.Contains("tallas", (await LeerAsync<Problema>(repetidas)).Errors!.Keys);
+        Assert.Contains("tallas[0].existenciaMinima", (await LeerAsync<Problema>(minimoNegativo)).Errors!.Keys);
+        Assert.Empty(await ListarAsync(dueno, ""));
+        Assert.Equal(0, await ArchivosEnAlmacenAsync());
+    }
+
+    [Fact]
+    public async Task Una_talla_que_no_existe_no_crea_el_producto_ni_sube_la_foto()
+    {
+        var dueno = await DuenoAsync();
+
+        var respuesta = await CrearProductoAsync(dueno, "RX", ImagenesDePrueba.Png(100, 100), tallas: [new TallaInicial(999_999, 1)]);
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Equal("variante.talla_inexistente", (await LeerAsync<Problema>(respuesta)).Codigo);
+        Assert.Empty(await ListarAsync(dueno, ""));
+        Assert.Equal(0, await ArchivosEnAlmacenAsync());
+    }
+
+    [Fact]
+    public async Task Si_falla_despues_de_subir_la_foto_no_queda_ni_el_producto_ni_la_foto()
+    {
+        var dueno = await DuenoAsync();
+        var talla41 = (await TallaIdsAsync(dueno, 41))[0];
+        (await dueno.PutAsJsonAsync($"/api/tallas/{talla41}/estado", new SolicitudEstado(false), Json, CancellationToken)).EnsureSuccessStatusCode();
+
+        var respuesta = await CrearProductoAsync(dueno, "RX", ImagenesDePrueba.Png(100, 100), tallas: [new TallaInicial(talla41, 1)]);
+
+        Assert.Equal(HttpStatusCode.Conflict, respuesta.StatusCode);
+        Assert.Equal("variante.talla_inactiva", (await LeerAsync<Problema>(respuesta)).Codigo);
+        Assert.Empty(await ListarAsync(dueno, ""));
+        Assert.Equal(0, await ArchivosEnAlmacenAsync());
+    }
+
+    [Fact]
+    public async Task No_se_crea_si_otro_producto_ya_usa_el_sku_propuesto()
+    {
+        var dueno = await DuenoAsync();
+        var (otro, variante) = await ProductoConVarianteAsync(dueno, "AA");
+        (await ActualizarVarianteAsync(dueno, otro.Id, variante.Id, "RX-40", null)).EnsureSuccessStatusCode();
+
+        var respuesta = await CrearProductoAsync(dueno, "RX", ImagenesDePrueba.Png(100, 100));
+
+        Assert.Equal(HttpStatusCode.Conflict, respuesta.StatusCode);
+        Assert.Equal("variante.sku_repetido", (await LeerAsync<Problema>(respuesta)).Codigo);
+        Assert.Equal("AA", (await ListarAsync(dueno, "")).Single().Codigo);
     }
 
     [Fact]
@@ -67,6 +134,20 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
         var errores = (await LeerAsync<Problema>(respuesta)).Errors!;
         Assert.Contains("codigo", errores.Keys);
         Assert.Contains("precioBase", errores.Keys);
+    }
+
+    [Fact]
+    public async Task Los_campos_que_faltan_responden_con_el_mensaje_en_espanol_de_cada_campo()
+    {
+        var dueno = await DuenoAsync();
+
+        // Un campo vacío del formulario llega como null: antes respondía ASP.NET en inglés ("The Nombre field is required.").
+        var respuesta = await CrearProductoAsync(dueno, "RX", ImagenesDePrueba.Png(100, 100), nombre: "", tallas: []);
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        var errores = (await LeerAsync<Problema>(respuesta)).Errors!;
+        Assert.Equal(["Escribe el nombre."], errores["nombre"]);
+        Assert.Equal(["Elige al menos una talla."], errores["tallas"]);
     }
 
     [Fact]
@@ -104,14 +185,14 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
     public async Task Las_variantes_se_crean_por_lote_con_sku_propuesto_y_precio_base()
     {
         var dueno = await DuenoAsync();
-        var producto = await ProductoAsync(dueno, "RX");
+        var producto = await ProductoAsync(dueno, "RX", tallas: 38);
         var tallas = await TallaIdsAsync(dueno, 39, 40, 41);
 
         var respuesta = await AgregarVariantesAsync(dueno, producto.Id, tallas);
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         var variantes = (await LeerAsync<ProductoDetalle>(respuesta)).Variantes;
-        Assert.Equal([39, 40, 41], variantes.Select(v => v.Talla.Numero));
+        Assert.Equal([38, 39, 40, 41], variantes.Select(v => v.Talla.Numero));
         Assert.Contains(variantes, v => v.Sku == "RX-40");
         Assert.Contains(variantes, v => v.Sku == "RX-41" && v.Talla.Numero == 41);
         Assert.All(variantes, v => Assert.Equal(PrecioBase, v.Precio));
@@ -123,7 +204,6 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
         var dueno = await DuenoAsync();
         var producto = await ProductoAsync(dueno, "RX");
         var tallas = await TallaIdsAsync(dueno, 39, 40);
-        (await AgregarVariantesAsync(dueno, producto.Id, [tallas[1]])).EnsureSuccessStatusCode();
 
         var repetida = await AgregarVariantesAsync(dueno, producto.Id, tallas);
 
@@ -136,10 +216,8 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
     public async Task Un_rango_de_tallas_recibe_el_mismo_precio()
     {
         var dueno = await DuenoAsync();
-        var producto = await ProductoAsync(dueno, "NK");
-        var tallas = await TallaIdsAsync(dueno, [.. Enumerable.Range(32, 11)]);
-        var conVariantes = await LeerAsync<ProductoDetalle>(await AgregarVariantesAsync(dueno, producto.Id, tallas));
-        var grandes = conVariantes.Variantes.Where(v => v.Talla.Numero >= 37).Select(v => v.Id).ToList();
+        var producto = await ProductoAsync(dueno, "NK", tallas: [.. Enumerable.Range(32, 11)]);
+        var grandes = producto.Variantes.Where(v => v.Talla.Numero >= 37).Select(v => v.Id).ToList();
 
         var respuesta = await dueno.PutAsJsonAsync(
             $"/api/productos/{producto.Id}/variantes/precio", new SolicitudPrecioVariantes(grandes, 150m), Json, CancellationToken);
@@ -157,9 +235,11 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
     {
         var dueno = await DuenoAsync();
         var producto = await ProductoAsync(dueno, "RX");
+        var variante = $"/api/productos/{producto.Id}/variantes/{producto.Variantes.Single().Id}/estado";
+        await dueno.PutAsJsonAsync(variante, new SolicitudEstado(false), Json, CancellationToken);
 
         var sinVariantes = await PublicarAsync(dueno, producto.Id);
-        await AgregarVariantesAsync(dueno, producto.Id, await TallaIdsAsync(dueno, 40));
+        await dueno.PutAsJsonAsync(variante, new SolicitudEstado(true), Json, CancellationToken);
         var publicado = await PublicarAsync(dueno, producto.Id);
         var desactivado = await dueno.PutAsJsonAsync($"/api/productos/{producto.Id}/estado", new SolicitudEstado(false), Json, CancellationToken);
 
@@ -176,12 +256,10 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
     {
         var dueno = await DuenoAsync();
         var producto = await ProductoAsync(dueno, "RX");
-        var conVariante = await LeerAsync<ProductoDetalle>(await AgregarVariantesAsync(
-            dueno, producto.Id, await TallaIdsAsync(dueno, 40)));
         await PublicarAsync(dueno, producto.Id);
 
         var respuesta = await dueno.PutAsJsonAsync(
-            $"/api/productos/{producto.Id}/variantes/{conVariante.Variantes[0].Id}/estado", new SolicitudEstado(false), Json, CancellationToken);
+            $"/api/productos/{producto.Id}/variantes/{producto.Variantes[0].Id}/estado", new SolicitudEstado(false), Json, CancellationToken);
 
         Assert.Equal(HttpStatusCode.Conflict, respuesta.StatusCode);
         Assert.Equal("variante.ultima_de_publicado", (await LeerAsync<Problema>(respuesta)).Codigo);
@@ -298,10 +376,17 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
         Assert.Equal("producto.no_encontrado", (await LeerAsync<Problema>(respuesta)).Codigo);
     }
 
+    /// <summary>Crea por la API como lo hará el front (multipart). Sin tallas indicadas, nace con la 40 y mínimo 1.</summary>
     private async Task<HttpResponseMessage> CrearProductoAsync(
-        HttpClient cliente, string codigo, byte[]? imagen, string nombre = "Runner", string precioBase = "100.00")
+        HttpClient cliente,
+        string codigo,
+        byte[]? imagen,
+        string nombre = "Runner",
+        string precioBase = "100.00",
+        IReadOnlyList<TallaInicial>? tallas = null)
     {
         var (marcaId, categoriaId) = await ReferenciasAsync();
+        tallas ??= [new TallaInicial((await TallaIdsAsync(cliente, 40))[0], 1)];
         using var formulario = new MultipartFormDataContent
         {
             { new StringContent(nombre), "nombre" },
@@ -312,6 +397,12 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
             { new StringContent(precioBase), "precioBase" },
             { new StringContent("1.25"), "pesoLb" },
         };
+        for (var i = 0; i < tallas.Count; i++)
+        {
+            formulario.Add(new StringContent(tallas[i].TallaId.ToString(CultureInfo.InvariantCulture)), $"tallas[{i}].tallaId");
+            formulario.Add(new StringContent(tallas[i].ExistenciaMinima.ToString(CultureInfo.InvariantCulture)), $"tallas[{i}].existenciaMinima");
+        }
+
         if (imagen is not null)
         {
             var archivo = new ByteArrayContent(imagen);
@@ -322,9 +413,12 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
         return await cliente.PostAsync("/api/productos", formulario, CancellationToken);
     }
 
-    private async Task<ProductoDetalle> ProductoAsync(HttpClient cliente, string codigo, string nombre = "Runner")
+    /// <summary>Producto creado con las tallas indicadas (por defecto solo la 40), cada una con mínimo 1.</summary>
+    private async Task<ProductoDetalle> ProductoAsync(HttpClient cliente, string codigo, string nombre = "Runner", params int[] tallas)
     {
-        var respuesta = await CrearProductoAsync(cliente, codigo, ImagenesDePrueba.Png(400, 300), nombre);
+        var numeros = tallas.Length == 0 ? [40] : tallas;
+        var iniciales = (await TallaIdsAsync(cliente, numeros)).Select(id => new TallaInicial(id, 1)).ToList();
+        var respuesta = await CrearProductoAsync(cliente, codigo, ImagenesDePrueba.Png(400, 300), nombre, tallas: iniciales);
         respuesta.EnsureSuccessStatusCode();
         return await LeerAsync<ProductoDetalle>(respuesta);
     }
@@ -333,12 +427,12 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
         HttpClient cliente, string codigo, string nombre = "Runner")
     {
         var producto = await ProductoAsync(cliente, codigo, nombre);
-        var respuesta = await AgregarVariantesAsync(
-            cliente, producto.Id, await TallaIdsAsync(cliente, 40));
-        respuesta.EnsureSuccessStatusCode();
-        var detalle = await LeerAsync<ProductoDetalle>(respuesta);
-        return (detalle, detalle.Variantes.Single());
+        return (producto, producto.Variantes.Single());
     }
+
+    /// <summary>Cuántas fotos hay en el bucket de esta prueba (para comprobar que no quedan huérfanas).</summary>
+    private async Task<int> ArchivosEnAlmacenAsync() =>
+        (await Servicio<IAmazonS3>().ListObjectsV2Async(new() { BucketName = _bucket }, CancellationToken)).S3Objects?.Count ?? 0;
 
     /// <summary>Una sola sesión del dueño por prueba: el inicio de sesión tiene límite de peticiones.</summary>
     private async Task<HttpClient> DuenoAsync() => _dueno ??= await ClienteConSesionAsync();

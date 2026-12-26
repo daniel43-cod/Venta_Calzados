@@ -8,19 +8,27 @@ namespace Zapateria.Application.Catalogo.Productos;
 
 /// <summary>Crear y editar los datos generales de un producto, publicarlo y activarlo o desactivarlo.</summary>
 public sealed class GestionProductos(
-    IZapateriaDbContext db, ProductosCompletos productos, ImagenesProducto imagenes, TimeProvider reloj)
+    IZapateriaDbContext db, ProductosCompletos productos, VariantesNuevas variantesNuevas, ImagenesProducto imagenes, TimeProvider reloj)
 {
     /// <summary>
-    /// Crea el producto (sin publicar) con su primera foto. La foto se sube antes de guardar;
-    /// si después algo falla, se borra para no dejar archivos huérfanos.
+    /// Crea el producto completo de una vez (sin publicar): datos, foto principal y una variante por talla.
+    /// Todo entra en un solo guardado, así que o queda todo o no queda nada. La foto se sube antes de guardar
+    /// (después de revisar lo que no la necesita); si algo falla, se borra para no dejar archivos huérfanos.
     /// </summary>
     public async Task<Resultado<ProductoDetalle>> CrearAsync(
-        SolicitudProducto solicitud, ReadOnlyMemory<byte> imagen, CancellationToken cancellationToken)
+        SolicitudCrearProducto solicitud, ReadOnlyMemory<byte> imagen, CancellationToken cancellationToken)
     {
         var referencias = await ReferenciasAsync(solicitud, exceptoId: null, cancellationToken);
         if (!referencias.EsExito)
         {
             return referencias.Error;
+        }
+
+        var variantes = await variantesNuevas.ArmarAsync(
+            exceptoProductoId: null, Producto.NormalizarCodigo(solicitud.Codigo), solicitud.PrecioBase, solicitud.Tallas, cancellationToken);
+        if (!variantes.EsExito)
+        {
+            return variantes.Error;
         }
 
         var subida = await imagenes.SubirAsync(imagen, cancellationToken);
@@ -32,7 +40,7 @@ public sealed class GestionProductos(
         try
         {
             var (marca, categoria) = referencias.Valor;
-            var creado = Producto.Crear(Datos(solicitud), marca, categoria, subida.Valor);
+            var creado = Armar(solicitud, marca, categoria, subida.Valor, variantes.Valor);
             if (!creado.EsExito)
             {
                 await imagenes.EliminarHuerfanaAsync(subida.Valor, cancellationToken);
@@ -106,12 +114,26 @@ public sealed class GestionProductos(
         return await productos.GuardarAsync(producto, Resultado.Exito(), cancellationToken);
     }
 
-    private static DatosProducto Datos(SolicitudProducto s) =>
+    /// <summary>El producto en memoria, con su foto y sus variantes; aún no se guarda.</summary>
+    private static Resultado<Producto> Armar(
+        SolicitudCrearProducto solicitud, Marca marca, Categoria categoria, string claveImagen, IReadOnlyCollection<DatosVariante> variantes)
+    {
+        var creado = Producto.Crear(Datos(solicitud), marca, categoria, claveImagen);
+        if (!creado.EsExito)
+        {
+            return creado;
+        }
+
+        var agregadas = creado.Valor.AgregarVariantes(variantes);
+        return agregadas.EsExito ? creado : agregadas.Error;
+    }
+
+    private static DatosProducto Datos(IDatosGeneralesProducto s) =>
         new(s.Nombre, s.Codigo, s.Genero, s.Descripcion, s.PrecioBase, s.PesoLb);
 
     /// <summary>Marca y categoría deben existir, y el código no puede usarlo otro producto.</summary>
     private async Task<Resultado<(Marca Marca, Categoria Categoria)>> ReferenciasAsync(
-        SolicitudProducto solicitud, long? exceptoId, CancellationToken cancellationToken)
+        IDatosGeneralesProducto solicitud, long? exceptoId, CancellationToken cancellationToken)
     {
         var codigo = Producto.NormalizarCodigo(solicitud.Codigo);
         if (await db.Productos.AnyAsync(p => p.Codigo == codigo && p.Id != exceptoId, cancellationToken))

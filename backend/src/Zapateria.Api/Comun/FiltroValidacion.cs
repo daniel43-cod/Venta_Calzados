@@ -45,7 +45,13 @@ internal sealed class FiltroValidacion(IServiceProvider servicios) : IAsyncActio
         }
     }
 
-    /// <summary>Los campos se nombran como en el JSON (camelCase), así el front los ubica.</summary>
-    private static string NombreCampo(string propiedad) =>
-        string.IsNullOrEmpty(propiedad) ? propiedad : char.ToLowerInvariant(propiedad[0]) + propiedad[1..];
+    /// <summary>
+    /// Los campos se nombran como en el JSON (camelCase), así el front los ubica.
+    /// En listas cada tramo va en camelCase: <c>Tallas[0].ExistenciaMinima</c> → <c>tallas[0].existenciaMinima</c>.
+    /// </summary>
+    internal static string NombreCampo(string propiedad) =>
+        string.Join('.', propiedad.Split('.').Select(PrimeraEnMinuscula));
+
+    private static string PrimeraEnMinuscula(string tramo) =>
+        string.IsNullOrEmpty(tramo) ? tramo : char.ToLowerInvariant(tramo[0]) + tramo[1..];
 }

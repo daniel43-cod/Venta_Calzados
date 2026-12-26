@@ -9,7 +9,8 @@ namespace Zapateria.Application.Catalogo.Productos;
 /// Variantes (una por talla) de un producto. El SKU y el código de barras son únicos en todo el catálogo:
 /// aquí se revisa contra los demás productos; dentro del mismo producto lo revisa el dominio.
 /// </summary>
-public sealed class GestionVariantes(IZapateriaDbContext db, ProductosCompletos productos, ICorrelativoCodigosBarras correlativo)
+public sealed class GestionVariantes(
+    IZapateriaDbContext db, ProductosCompletos productos, VariantesNuevas variantesNuevas, ICorrelativoCodigosBarras correlativo)
 {
     /// <summary>Intentos para generar un código libre (alguien pudo escribir a mano uno con prefijo 2).</summary>
     public const int IntentosGenerarCodigo = 5;
@@ -22,31 +23,12 @@ public sealed class GestionVariantes(IZapateriaDbContext db, ProductosCompletos 
             return ErroresProductos.NoEncontrado;
         }
 
-        var tallaIds = solicitud.TallaIds.Distinct().ToList();
-        var tallas = await db.Tallas.Where(t => tallaIds.Contains(t.Id)).OrderBy(t => t.Numero).ToListAsync(cancellationToken);
-        if (tallas.Count != tallaIds.Count)
-        {
-            return ErroresProductos.TallaInexistente;
-        }
-
-        var precio = solicitud.Precio ?? producto.PrecioBase;
-        var nuevas = tallas
-            .Select(talla => new DatosVariante(
-                talla, Sku.Proponer(producto.Codigo, talla.CodigoParaSku),
-                null, null, precio, solicitud.ExistenciaMinima, Medidas.Ninguna))
-            .ToList();
-
-        var skus = nuevas.Select(n => Sku.Normalizar(n.Sku)).ToList();
-        var enOtro = await db.ProductoVariantes
-            .Where(v => v.ProductoId != productoId && skus.Contains(v.Sku))
-            .Select(v => v.Sku)
-            .FirstOrDefaultAsync(cancellationToken);
-        if (enOtro is not null)
-        {
-            return ErroresCatalogo.SkuRepetido(enOtro);
-        }
-
-        return await productos.GuardarAsync(producto, producto.AgregarVariantes(nuevas), cancellationToken);
+        var tallas = solicitud.TallaIds.Select(id => new TallaInicial(id, solicitud.ExistenciaMinima)).ToList();
+        var nuevas = await variantesNuevas.ArmarAsync(
+            productoId, producto.Codigo, solicitud.Precio ?? producto.PrecioBase, tallas, cancellationToken);
+        return nuevas.EsExito
+            ? await productos.GuardarAsync(producto, producto.AgregarVariantes(nuevas.Valor), cancellationToken)
+            : nuevas.Error;
     }
 
     public async Task<Resultado<ProductoDetalle>> ActualizarAsync(

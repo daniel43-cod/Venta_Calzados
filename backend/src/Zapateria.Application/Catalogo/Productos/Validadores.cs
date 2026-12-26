@@ -6,9 +6,11 @@ namespace Zapateria.Application.Catalogo.Productos;
 
 public sealed class ConsultaProductosValidator : ValidadorConsultaPaginada<ConsultaProductos>;
 
-public sealed class SolicitudProductoValidator : AbstractValidator<SolicitudProducto>
+/// <summary>Reglas de los datos generales, iguales al crear y al editar.</summary>
+public abstract class ValidadorDatosGeneralesProducto<T> : AbstractValidator<T>
+    where T : IDatosGeneralesProducto
 {
-    public SolicitudProductoValidator()
+    protected ValidadorDatosGeneralesProducto()
     {
         RuleFor(s => s.Nombre).TextoObligatorio("el nombre", Producto.NombreLongitudMaxima);
         RuleFor(s => s.Codigo)
@@ -25,17 +27,34 @@ public sealed class SolicitudProductoValidator : AbstractValidator<SolicitudProd
     }
 }
 
+public sealed class SolicitudProductoValidator : ValidadorDatosGeneralesProducto<SolicitudProducto>;
+
+public sealed class SolicitudCrearProductoValidator : ValidadorDatosGeneralesProducto<SolicitudCrearProducto>
+{
+    public SolicitudCrearProductoValidator()
+    {
+        RuleFor(s => s.Tallas)
+            .NotEmpty().WithMessage("Elige al menos una talla.")
+            .Must(tallas => tallas is null || tallas.Count <= VariantesNuevas.TallasMaximasPorLote)
+            .WithMessage($"Máximo {VariantesNuevas.TallasMaximasPorLote} tallas por vez.")
+            .Must(tallas => tallas is null || tallas.DistinctBy(t => t.TallaId).Count() == tallas.Count)
+            .WithMessage("Cada talla va una sola vez.");
+        RuleForEach(s => s.Tallas).ChildRules(talla =>
+        {
+            talla.RuleFor(t => t.TallaId).GreaterThan(0).WithMessage("Elige la talla.");
+            talla.RuleFor(t => t.ExistenciaMinima).ExistenciaMinimaValida();
+        });
+    }
+}
+
 public sealed class SolicitudAgregarVariantesValidator : AbstractValidator<SolicitudAgregarVariantes>
 {
-    /// <summary>Tope por lote: no puede haber más tallas que los números permitidos.</summary>
-    public const int TallasMaximasPorLote = Talla.NumeroMaximo - Talla.NumeroMinimo + 1;
-
     public SolicitudAgregarVariantesValidator()
     {
         RuleFor(s => s.TallaIds)
             .NotEmpty().WithMessage("Elige al menos una talla.")
-            .Must(ids => ids is null || ids.Distinct().Count() <= TallasMaximasPorLote)
-            .WithMessage($"Máximo {TallasMaximasPorLote} tallas por vez.");
+            .Must(ids => ids is null || ids.Distinct().Count() <= VariantesNuevas.TallasMaximasPorLote)
+            .WithMessage($"Máximo {VariantesNuevas.TallasMaximasPorLote} tallas por vez.");
         RuleFor(s => s.Precio!.Value).PrecioValido().When(s => s.Precio.HasValue).OverridePropertyName("precio");
         RuleFor(s => s.ExistenciaMinima).ExistenciaMinimaValida();
     }

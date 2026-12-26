@@ -28,7 +28,13 @@ builder.Services.AddScoped<IUsuarioActual, UsuarioActualHttp>();
 builder.Services.AddSeguridadApi(builder.Configuration);
 
 builder.Services
-    .AddControllers(opciones => opciones.Filters.Add<FiltroValidacion>())
+    .AddControllers(opciones =>
+    {
+        opciones.Filters.Add<FiltroValidacion>();
+        // Las reglas (y sus mensajes en español) son solo las de FluentValidation: sin esto, ASP.NET exige por su cuenta
+        // los campos no anulables y responde en inglés antes de llegar a FiltroValidacion.
+        opciones.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+    })
     .AddJsonOptions(opciones =>
         opciones.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 builder.Services.AddProblemDetails();
