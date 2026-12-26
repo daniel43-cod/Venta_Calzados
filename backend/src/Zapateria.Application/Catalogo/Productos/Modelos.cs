@@ -33,15 +33,12 @@ public sealed record ProductoResumen(
     bool Activo,
     string? MiniaturaUrl);
 
-public sealed record ColorDeVariante(long Id, string Nombre, string? Hex);
-
 public sealed record TallaDeVariante(long Id, int Numero);
 
 public sealed record MedidasVariante(decimal? LargoPlantillaCm, decimal? AltoCm, decimal? AnchoCm, string? Descripcion);
 
 public sealed record VarianteDetalle(
     long Id,
-    ColorDeVariante Color,
     TallaDeVariante Talla,
     string Sku,
     string? CodigoBarras,
@@ -52,7 +49,7 @@ public sealed record VarianteDetalle(
     bool Activo);
 
 /// <summary>Foto activa del producto, con URLs firmadas que vencen (no se guardan: se piden de nuevo al recargar).</summary>
-public sealed record ImagenDetalle(long Id, long? ColorId, int Orden, bool EsPrincipal, string MiniaturaUrl, string GrandeUrl);
+public sealed record ImagenDetalle(long Id, int Orden, bool EsPrincipal, string MiniaturaUrl, string GrandeUrl);
 
 /// <summary>El producto completo, como lo muestra la pantalla de detalle. Toda operación de edición lo devuelve actualizado.</summary>
 public sealed record ProductoDetalle(
@@ -83,11 +80,10 @@ public sealed record SolicitudProducto(
     decimal? PesoLb);
 
 /// <summary>
-/// Crea una variante por cada combinación de color y talla elegidos, con SKU propuesto.
+/// Crea una variante por cada talla elegida, con SKU propuesto.
 /// Sin precio, cada una toma el precio base del producto.
 /// </summary>
 public sealed record SolicitudAgregarVariantes(
-    IReadOnlyList<long> ColorIds,
     IReadOnlyList<long> TallaIds,
     decimal? Precio,
     int ExistenciaMinima);

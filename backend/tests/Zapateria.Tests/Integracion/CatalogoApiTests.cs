@@ -5,7 +5,7 @@ using Zapateria.Application.Comun;
 
 namespace Zapateria.Tests.Integracion;
 
-/// <summary>Marcas, categorías, colores y tallas por la API: permisos, validación, unicidad y estado.</summary>
+/// <summary>Marcas, categorías y tallas por la API: permisos, validación, unicidad y estado.</summary>
 public class CatalogoApiTests(PostgresFixture postgres) : GestionApiDePrueba(postgres)
 {
     [Fact]
@@ -59,7 +59,7 @@ public class CatalogoApiTests(PostgresFixture postgres) : GestionApiDePrueba(pos
     {
         var (vendedor, _) = await UsuarioConSesionAsync("vendedora", "Vendedor");
 
-        var lista = await vendedor.GetAsync("/api/colores", CancellationToken);
+        var lista = await vendedor.GetAsync("/api/categorias", CancellationToken);
         var creacion = await vendedor.PostAsJsonAsync("/api/marcas", new SolicitudNombre("Adidas"), Json, CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, lista.StatusCode);
@@ -72,31 +72,6 @@ public class CatalogoApiTests(PostgresFixture postgres) : GestionApiDePrueba(pos
         var respuesta = await NuevoCliente().GetAsync("/api/tallas", CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
-    }
-
-    [Fact]
-    public async Task El_color_normaliza_abreviatura_y_hex_y_no_repite_abreviatura()
-    {
-        var dueno = await ClienteConSesionAsync();
-
-        var creado = await dueno.PostAsJsonAsync("/api/colores", new SolicitudColor("Mostaza", "mos", "#c9a227"), Json, CancellationToken);
-        var color = await LeerAsync<ColorResumen>(creado);
-        var repetido = await dueno.PostAsJsonAsync("/api/colores", new SolicitudColor("Mostaza claro", "MOS", null), Json, CancellationToken);
-
-        Assert.Equal(HttpStatusCode.Created, creado.StatusCode);
-        Assert.Equal(("MOS", "#C9A227"), (color.Abreviatura, color.Hex));
-        Assert.Equal("color.abreviatura_repetida", (await LeerAsync<Problema>(repetido)).Codigo);
-    }
-
-    [Fact]
-    public async Task Un_hex_no_valido_responde_400()
-    {
-        var dueno = await ClienteConSesionAsync();
-
-        var respuesta = await dueno.PostAsJsonAsync("/api/colores", new SolicitudColor("Turquesa", "TUR", "azul"), Json, CancellationToken);
-
-        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
-        Assert.Contains("hex", (await LeerAsync<Problema>(respuesta)).Errors!.Keys);
     }
 
     [Fact]
@@ -144,7 +119,7 @@ public class CatalogoApiTests(PostgresFixture postgres) : GestionApiDePrueba(pos
     {
         var dueno = await ClienteConSesionAsync();
 
-        var respuesta = await dueno.PutAsJsonAsync("/api/colores/999999/estado", new SolicitudEstado(false), Json, CancellationToken);
+        var respuesta = await dueno.PutAsJsonAsync("/api/marcas/999999/estado", new SolicitudEstado(false), Json, CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
     }

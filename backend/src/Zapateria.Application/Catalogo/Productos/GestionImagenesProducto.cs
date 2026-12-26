@@ -13,7 +13,7 @@ public sealed class GestionImagenesProducto(IZapateriaDbContext db, ProductosCom
     public const int ImagenesActivasMaximas = 10;
 
     public async Task<Resultado<ProductoDetalle>> AgregarAsync(
-        long productoId, ReadOnlyMemory<byte> archivo, long? colorId, CancellationToken cancellationToken)
+        long productoId, ReadOnlyMemory<byte> archivo, CancellationToken cancellationToken)
     {
         var producto = await productos.CargarAsync(productoId, cancellationToken);
         if (producto is null)
@@ -26,11 +26,6 @@ public sealed class GestionImagenesProducto(IZapateriaDbContext db, ProductosCom
             return ErroresProductos.DemasiadasImagenes(ImagenesActivasMaximas);
         }
 
-        if (colorId is { } id && !await db.Colores.AnyAsync(c => c.Id == id, cancellationToken))
-        {
-            return ErroresProductos.ColorInexistente;
-        }
-
         var subida = await imagenes.SubirAsync(archivo, cancellationToken);
         if (!subida.EsExito)
         {
@@ -39,7 +34,7 @@ public sealed class GestionImagenesProducto(IZapateriaDbContext db, ProductosCom
 
         try
         {
-            producto.AgregarImagen(subida.Valor, colorId);
+            producto.AgregarImagen(subida.Valor);
             await db.SaveChangesAsync(cancellationToken);
             return productos.Detalle(producto);
         }

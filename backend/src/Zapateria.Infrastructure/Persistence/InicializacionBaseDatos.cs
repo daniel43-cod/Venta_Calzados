@@ -8,7 +8,7 @@ namespace Zapateria.Infrastructure.Persistence;
 public static class InicializacionBaseDatos
 {
     /// <summary>
-    /// Verifica que la base esté al día, sincroniza permisos y superadmin, y en la primera instalación siembra tallas y colores.
+    /// Verifica que la base esté al día, sincroniza permisos y superadmin, y en la primera instalación siembra las tallas.
     /// Las migraciones no se aplican solas: se revisan y se aplican a mano (o en el despliegue, tras un respaldo).
     /// </summary>
     public static async Task InicializarBaseDatosAsync(this IServiceProvider servicios, CancellationToken cancellationToken)

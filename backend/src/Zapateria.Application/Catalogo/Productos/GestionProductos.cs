@@ -15,17 +15,12 @@ public sealed class GestionProductos(
     /// si después algo falla, se borra para no dejar archivos huérfanos.
     /// </summary>
     public async Task<Resultado<ProductoDetalle>> CrearAsync(
-        SolicitudProducto solicitud, ReadOnlyMemory<byte> imagen, long? colorImagenId, CancellationToken cancellationToken)
+        SolicitudProducto solicitud, ReadOnlyMemory<byte> imagen, CancellationToken cancellationToken)
     {
         var referencias = await ReferenciasAsync(solicitud, exceptoId: null, cancellationToken);
         if (!referencias.EsExito)
         {
             return referencias.Error;
-        }
-
-        if (colorImagenId is { } colorId && !await db.Colores.AnyAsync(c => c.Id == colorId, cancellationToken))
-        {
-            return ErroresProductos.ColorInexistente;
         }
 
         var subida = await imagenes.SubirAsync(imagen, cancellationToken);
@@ -37,7 +32,7 @@ public sealed class GestionProductos(
         try
         {
             var (marca, categoria) = referencias.Valor;
-            var creado = Producto.Crear(Datos(solicitud), marca, categoria, subida.Valor, colorImagenId);
+            var creado = Producto.Crear(Datos(solicitud), marca, categoria, subida.Valor);
             if (!creado.EsExito)
             {
                 await imagenes.EliminarHuerfanaAsync(subida.Valor, cancellationToken);

@@ -87,7 +87,7 @@ Comportamiento de la PWA:
 
 ## Modelo de datos
 
-La pieza central es la variante (producto + color + talla): compras, ventas, pedidos, existencias y movimientos apuntan a ella. Ventas en tienda y en línea usan la misma tabla `ventas`, así los reportes y la futura factura FEL no distinguen canal.
+La pieza central es la variante (producto + talla; no se manejan colores: otro color es otro producto): compras, ventas, pedidos, existencias y movimientos apuntan a ella. Ventas en tienda y en línea usan la misma tabla `ventas`, así los reportes y la futura factura FEL no distinguen canal.
 
 Todas las tablas llevan `id` (bigint autoincremental), `creado_en`, `creado_por`, `actualizado_en` y `actualizado_por`. Las tablas de catálogo llevan además `activo`.
 
@@ -105,11 +105,10 @@ Todas las tablas llevan `id` (bigint autoincremental), `creado_en`, `creado_por`
 | Tabla | Columnas clave | Relaciones |
 | --- | --- | --- |
 | `marcas`, `categorias` | nombre | una marca y una categoría por producto |
-| `colores` | nombre (único), abreviatura (única, 2 a 4 letras, forma parte del SKU), hex (opcional, para el círculo del color real) |  |
 | `tallas` | número entero (p. ej. 40), único; sin medias tallas ni sistemas EU/US: lo exacto va en las medidas de la variante |  |
 | `productos` | nombre, codigo (único, prefijo del SKU), genero (hombre, mujer, unisex, niño, niña), descripcion, precio\_base (precio que se propone a las variantes), peso\_lb (opcional), publicado, publicado\_en | marca, categoría; tiene muchas variantes e imágenes |
-| `producto_variantes` | sku (único), codigo\_barras (único, opcional), origen\_codigo\_barras (fabricante, manual o generado), precio (de venta, propio de cada variante), existencia\_minima, largo\_plantilla\_cm, alto\_cm, ancho\_cm (opcionales), descripcion\_medidas (texto libre opcional) | producto, color, talla; única por producto + color + talla |
-| `producto_imagenes` | s3\_key, orden, es\_principal | producto; color opcional |
+| `producto_variantes` | sku (único), codigo\_barras (único, opcional), origen\_codigo\_barras (fabricante, manual o generado), precio (de venta, propio de cada variante), existencia\_minima, largo\_plantilla\_cm, alto\_cm, ancho\_cm (opcionales), descripcion\_medidas (texto libre opcional) | producto, talla; única por producto + talla |
+| `producto_imagenes` | s3\_key, orden, es\_principal | producto |
 
 ### Inventario
 

@@ -14,7 +14,6 @@ public static class ErroresProductos
 
     public static readonly Error CategoriaInexistente = Error.Validacion("producto.categoria_inexistente", "La categoría elegida no existe.");
 
-    public static readonly Error ColorInexistente = Error.Validacion("variante.color_inexistente", "Alguno de los colores elegidos no existe.");
 
     public static readonly Error TallaInexistente = Error.Validacion("variante.talla_inexistente", "Alguna de las tallas elegidas no existe.");
 

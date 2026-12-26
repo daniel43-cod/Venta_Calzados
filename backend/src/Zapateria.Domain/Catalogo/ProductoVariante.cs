@@ -4,7 +4,6 @@ namespace Zapateria.Domain.Catalogo;
 
 /// <summary>Lo que se pide para crear una variante. El SKU ya viene propuesto o editado por la persona.</summary>
 public sealed record DatosVariante(
-    Color Color,
     Talla Talla,
     string Sku,
     string? CodigoBarras,
@@ -14,7 +13,7 @@ public sealed record DatosVariante(
     Medidas Medidas);
 
 /// <summary>
-/// Lo que se compra, se vende y se agota: producto + color + talla. Color y talla no cambian después de creada,
+/// Lo que se compra, se vende y se agota: producto + talla. La talla no cambia después de creada,
 /// porque compras, ventas y movimientos apuntan a ella; si se equivocaron, se desactiva y se crea otra.
 /// </summary>
 public sealed class ProductoVariante : Entidad
@@ -25,8 +24,6 @@ public sealed class ProductoVariante : Entidad
 
     internal ProductoVariante(DatosVariante datos)
     {
-        Color = datos.Color;
-        ColorId = datos.Color.Id;
         Talla = datos.Talla;
         TallaId = datos.Talla.Id;
         Activo = true;
@@ -34,8 +31,6 @@ public sealed class ProductoVariante : Entidad
     }
 
     public long ProductoId { get; private set; }
-    public long ColorId { get; private set; }
-    public Color Color { get; private set; } = null!;
     public long TallaId { get; private set; }
     public Talla Talla { get; private set; } = null!;
     public string Sku { get; private set; } = string.Empty;

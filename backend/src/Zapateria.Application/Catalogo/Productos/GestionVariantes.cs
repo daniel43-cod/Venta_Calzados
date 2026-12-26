@@ -6,7 +6,7 @@ using Zapateria.Domain.Common;
 namespace Zapateria.Application.Catalogo.Productos;
 
 /// <summary>
-/// Variantes (color + talla) de un producto. El SKU y el código de barras son únicos en todo el catálogo:
+/// Variantes (una por talla) de un producto. El SKU y el código de barras son únicos en todo el catálogo:
 /// aquí se revisa contra los demás productos; dentro del mismo producto lo revisa el dominio.
 /// </summary>
 public sealed class GestionVariantes(IZapateriaDbContext db, ProductosCompletos productos, ICorrelativoCodigosBarras correlativo)
@@ -22,14 +22,7 @@ public sealed class GestionVariantes(IZapateriaDbContext db, ProductosCompletos 
             return ErroresProductos.NoEncontrado;
         }
 
-        var colorIds = solicitud.ColorIds.Distinct().ToList();
         var tallaIds = solicitud.TallaIds.Distinct().ToList();
-        var colores = await db.Colores.Where(c => colorIds.Contains(c.Id)).OrderBy(c => c.Nombre).ToListAsync(cancellationToken);
-        if (colores.Count != colorIds.Count)
-        {
-            return ErroresProductos.ColorInexistente;
-        }
-
         var tallas = await db.Tallas.Where(t => tallaIds.Contains(t.Id)).OrderBy(t => t.Numero).ToListAsync(cancellationToken);
         if (tallas.Count != tallaIds.Count)
         {
@@ -37,9 +30,9 @@ public sealed class GestionVariantes(IZapateriaDbContext db, ProductosCompletos 
         }
 
         var precio = solicitud.Precio ?? producto.PrecioBase;
-        var nuevas = colores
-            .SelectMany(_ => tallas, (color, talla) => new DatosVariante(
-                color, talla, Sku.Proponer(producto.Codigo, color.Abreviatura, talla.CodigoParaSku),
+        var nuevas = tallas
+            .Select(talla => new DatosVariante(
+                talla, Sku.Proponer(producto.Codigo, talla.CodigoParaSku),
                 null, null, precio, solicitud.ExistenciaMinima, Medidas.Ninguna))
             .ToList();
 

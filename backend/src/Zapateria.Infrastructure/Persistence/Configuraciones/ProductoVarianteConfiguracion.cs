@@ -52,14 +52,12 @@ internal sealed class ProductoVarianteConfiguracion : IEntityTypeConfiguration<P
             .HasOperators("gin_trgm_ops")
             .HasDatabaseName("ix_producto_variantes_sku_trgm");
 
-        // Una variante por producto + color + talla. Empieza por producto_id, así también sirve de índice a esa clave foránea.
-        builder.HasIndex(v => new { v.ProductoId, v.ColorId, v.TallaId }).IsUnique();
+        // Una variante por producto + talla. Empieza por producto_id, así también sirve de índice a esa clave foránea.
+        builder.HasIndex(v => new { v.ProductoId, v.TallaId }).IsUnique();
 
-        builder.HasOne(v => v.Color).WithMany().HasForeignKey(v => v.ColorId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(v => v.Talla).WithMany().HasForeignKey(v => v.TallaId).OnDelete(DeleteBehavior.Restrict);
 
-        // Índices de las claves foráneas color_id y talla_id (también responden "¿este color está en uso?").
-        builder.HasIndex(v => v.ColorId, "ix_producto_variantes_color_id");
+        // Índice de la clave foránea talla_id (también responde "¿esta talla está en uso?").
         builder.HasIndex(v => v.TallaId, "ix_producto_variantes_talla_id");
     }
 }

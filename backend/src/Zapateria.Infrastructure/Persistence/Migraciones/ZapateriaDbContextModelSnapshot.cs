@@ -77,75 +77,6 @@ namespace Zapateria.Infrastructure.Persistence.Migraciones
                         });
                 });
 
-            modelBuilder.Entity("Zapateria.Domain.Catalogo.Color", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<string>("Abreviatura")
-                        .IsRequired()
-                        .HasMaxLength(4)
-                        .HasColumnType("character varying(4)")
-                        .HasColumnName("abreviatura");
-
-                    b.Property<bool>("Activo")
-                        .HasColumnType("boolean")
-                        .HasColumnName("activo");
-
-                    b.Property<DateTime?>("ActualizadoEn")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("actualizado_en");
-
-                    b.Property<long?>("ActualizadoPor")
-                        .HasColumnType("bigint")
-                        .HasColumnName("actualizado_por");
-
-                    b.Property<DateTime>("CreadoEn")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("creado_en");
-
-                    b.Property<long?>("CreadoPor")
-                        .HasColumnType("bigint")
-                        .HasColumnName("creado_por");
-
-                    b.Property<string>("Hex")
-                        .HasMaxLength(7)
-                        .HasColumnType("character(7)")
-                        .HasColumnName("hex")
-                        .IsFixedLength();
-
-                    b.Property<string>("Nombre")
-                        .IsRequired()
-                        .HasColumnType("citext")
-                        .HasColumnName("nombre");
-
-                    b.HasKey("Id")
-                        .HasName("pk_colores");
-
-                    b.HasIndex("Abreviatura")
-                        .IsUnique()
-                        .HasDatabaseName("ix_colores_abreviatura");
-
-                    b.HasIndex("Nombre")
-                        .IsUnique()
-                        .HasDatabaseName("ix_colores_nombre");
-
-                    b.ToTable("colores", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_colores_abreviatura", "abreviatura ~ '^[A-Z0-9]{2,4}$'");
-
-                            t.HasCheckConstraint("ck_colores_hex", "hex IS NULL OR hex ~ '^#[0-9A-F]{6}$'");
-
-                            t.HasCheckConstraint("ck_colores_nombre_largo", "char_length(nombre) <= 40");
-
-                            t.HasCheckConstraint("ck_colores_nombre_no_vacio", "char_length(btrim(nombre)) > 0");
-                        });
-                });
-
             modelBuilder.Entity("Zapateria.Domain.Catalogo.Marca", b =>
                 {
                     b.Property<long>("Id")
@@ -331,10 +262,6 @@ namespace Zapateria.Infrastructure.Persistence.Migraciones
                         .HasColumnType("character varying(200)")
                         .HasColumnName("clave");
 
-                    b.Property<long?>("ColorId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("color_id");
-
                     b.Property<DateTime>("CreadoEn")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("creado_en");
@@ -361,9 +288,6 @@ namespace Zapateria.Infrastructure.Persistence.Migraciones
                     b.HasIndex("Clave")
                         .IsUnique()
                         .HasDatabaseName("ix_producto_imagenes_clave");
-
-                    b.HasIndex(new[] { "ColorId" }, "ix_producto_imagenes_color_id")
-                        .HasDatabaseName("ix_producto_imagenes_color_id");
 
                     b.HasIndex(new[] { "ProductoId" }, "ix_producto_imagenes_producto_id")
                         .HasDatabaseName("ix_producto_imagenes_producto_id");
@@ -408,10 +332,6 @@ namespace Zapateria.Infrastructure.Persistence.Migraciones
                         .HasMaxLength(14)
                         .HasColumnType("character varying(14)")
                         .HasColumnName("codigo_barras");
-
-                    b.Property<long>("ColorId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("color_id");
 
                     b.Property<DateTime>("CreadoEn")
                         .HasColumnType("timestamp with time zone")
@@ -485,12 +405,9 @@ namespace Zapateria.Infrastructure.Persistence.Migraciones
                         .IsUnique()
                         .HasDatabaseName("ix_producto_variantes_sku");
 
-                    b.HasIndex("ProductoId", "ColorId", "TallaId")
+                    b.HasIndex("ProductoId", "TallaId")
                         .IsUnique()
-                        .HasDatabaseName("ix_producto_variantes_producto_id_color_id_talla_id");
-
-                    b.HasIndex(new[] { "ColorId" }, "ix_producto_variantes_color_id")
-                        .HasDatabaseName("ix_producto_variantes_color_id");
+                        .HasDatabaseName("ix_producto_variantes_producto_id_talla_id");
 
                     b.HasIndex(new[] { "Sku" }, "ix_producto_variantes_sku_trgm")
                         .HasDatabaseName("ix_producto_variantes_sku_trgm");
@@ -889,12 +806,6 @@ namespace Zapateria.Infrastructure.Persistence.Migraciones
 
             modelBuilder.Entity("Zapateria.Domain.Catalogo.ProductoImagen", b =>
                 {
-                    b.HasOne("Zapateria.Domain.Catalogo.Color", null)
-                        .WithMany()
-                        .HasForeignKey("ColorId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_producto_imagenes_colores_color_id");
-
                     b.HasOne("Zapateria.Domain.Catalogo.Producto", null)
                         .WithMany("Imagenes")
                         .HasForeignKey("ProductoId")
@@ -905,13 +816,6 @@ namespace Zapateria.Infrastructure.Persistence.Migraciones
 
             modelBuilder.Entity("Zapateria.Domain.Catalogo.ProductoVariante", b =>
                 {
-                    b.HasOne("Zapateria.Domain.Catalogo.Color", "Color")
-                        .WithMany()
-                        .HasForeignKey("ColorId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_producto_variantes_colores_color_id");
-
                     b.HasOne("Zapateria.Domain.Catalogo.Producto", null)
                         .WithMany("Variantes")
                         .HasForeignKey("ProductoId")
@@ -925,8 +829,6 @@ namespace Zapateria.Infrastructure.Persistence.Migraciones
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_producto_variantes_tallas_talla_id");
-
-                    b.Navigation("Color");
 
                     b.Navigation("Talla");
                 });

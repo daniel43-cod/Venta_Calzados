@@ -9,7 +9,7 @@ namespace Zapateria.Api.Controladores;
 
 /// <summary>
 /// Endpoints comunes de las listas del catálogo: listar exige <c>productos.ver</c> (quien vende o recibe mercadería
-/// necesita elegir marca, color o talla); crear, editar y activar/desactivar exigen <c>productos.gestionar</c>.
+/// necesita elegir marca, categoría o talla); crear, editar y activar/desactivar exigen <c>productos.gestionar</c>.
 /// Nada se borra: se desactiva y deja de ofrecerse para productos o variantes nuevos.
 /// </summary>
 [ApiController]
@@ -72,12 +72,7 @@ public sealed class MarcasController(GestionMarcas gestion)
 public sealed class CategoriasController(GestionCategorias gestion)
     : CatalogoController<ConsultaCatalogo, SolicitudNombre, ElementoCatalogo>(gestion);
 
-/// <summary>Colores. Cambiar la abreviatura no renombra los SKU ya creados.</summary>
-[Route("api/colores")]
-public sealed class ColoresController(GestionColores gestion)
-    : CatalogoController<ConsultaCatalogo, SolicitudColor, ColorResumen>(gestion);
-
-/// <summary>Tallas EU y US. Por defecto lista todas (son pocas) ordenadas por sistema y orden.</summary>
+/// <summary>Tallas (número entero). Por defecto lista todas (son pocas), de menor a mayor.</summary>
 [Route("api/tallas")]
 public sealed class TallasController(GestionTallas gestion)
     : CatalogoController<ConsultaTallas, SolicitudTalla, TallaResumen>(gestion);

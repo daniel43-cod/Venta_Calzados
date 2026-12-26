@@ -12,7 +12,7 @@ public sealed record DatosProducto(
     decimal? PesoLb);
 
 /// <summary>
-/// Modelo de calzado con sus variantes (color + talla) e imágenes. Siempre tiene al menos una imagen,
+/// Modelo de calzado (un color: el mismo modelo en otro color es otro producto) con sus variantes, una por talla, e imágenes. Siempre tiene al menos una imagen,
 /// nace sin publicar y solo se publica con al menos una variante activa. Nada se borra: se desactiva.
 /// </summary>
 public sealed class Producto : Entidad
@@ -65,7 +65,7 @@ public sealed class Producto : Entidad
 
     /// <summary>Crea el producto con su primera imagen, que queda como principal.</summary>
     public static Resultado<Producto> Crear(
-        DatosProducto datos, Marca marca, Categoria categoria, string claveImagen, long? colorImagenId)
+        DatosProducto datos, Marca marca, Categoria categoria, string claveImagen)
     {
         var error = ValidarMarcaYCategoria(marca, categoria, null);
         if (error is not null)
@@ -74,7 +74,7 @@ public sealed class Producto : Entidad
         }
 
         var producto = new Producto(datos, marca, categoria);
-        producto.AgregarImagen(claveImagen, colorImagenId);
+        producto.AgregarImagen(claveImagen);
         return producto;
     }
 
@@ -156,10 +156,9 @@ public sealed class Producto : Entidad
             return ErroresCatalogo.VarianteNoEncontrada;
         }
 
-        var error = ValidarColorYTalla(variante.Color, variante.Talla);
-        if (error is not null)
+        if (!variante.Talla.Activo)
         {
-            return error;
+            return ErroresCatalogo.TallaInactiva;
         }
 
         variante.Activar();
@@ -184,10 +183,10 @@ public sealed class Producto : Entidad
     }
 
     /// <summary>Agrega una foto al final. Si no hay principal (por ejemplo, es la primera), queda como principal.</summary>
-    public ProductoImagen AgregarImagen(string clave, long? colorId)
+    public ProductoImagen AgregarImagen(string clave)
     {
         var orden = _imagenes.Count == 0 ? 1 : _imagenes.Max(i => i.Orden) + 1;
-        var imagen = new ProductoImagen(clave, colorId, orden);
+        var imagen = new ProductoImagen(clave, orden);
         _imagenes.Add(imagen);
         if (!_imagenes.Any(i => i.EsPrincipal))
         {
@@ -284,11 +283,6 @@ public sealed class Producto : Entidad
         return !categoria.Activo && actual?.CategoriaId != categoria.Id ? ErroresCatalogo.CategoriaInactiva : null;
     }
 
-    private static Error? ValidarColorYTalla(Color color, Talla talla) =>
-        !color.Activo ? ErroresCatalogo.ColorInactivo
-        : !talla.Activo ? ErroresCatalogo.TallaInactiva
-        : null;
-
     private Error? ValidarVariantesNuevas(IReadOnlyCollection<DatosVariante> nuevas)
     {
         if (nuevas.Count == 0)
@@ -296,12 +290,12 @@ public sealed class Producto : Entidad
             return ErroresCatalogo.SinVariantes;
         }
 
-        var combinaciones = _variantes.Select(v => (v.ColorId, v.TallaId)).ToHashSet();
+        var tallas = _variantes.Select(v => v.TallaId).ToHashSet();
         var skus = _variantes.Select(v => v.Sku).ToHashSet(StringComparer.Ordinal);
         foreach (var datos in nuevas)
         {
-            var error = ValidarColorYTalla(datos.Color, datos.Talla)
-                ?? (!combinaciones.Add((datos.Color.Id, datos.Talla.Id)) ? ErroresCatalogo.VarianteRepetida(datos.Color.Nombre, datos.Talla.CodigoParaSku) : null)
+            var error = (!datos.Talla.Activo ? ErroresCatalogo.TallaInactiva : null)
+                ?? (!tallas.Add(datos.Talla.Id) ? ErroresCatalogo.VarianteRepetida(datos.Talla.CodigoParaSku) : null)
                 ?? (!skus.Add(Sku.Normalizar(datos.Sku)) ? ErroresCatalogo.SkuRepetido(Sku.Normalizar(datos.Sku)) : null);
             if (error is not null)
             {

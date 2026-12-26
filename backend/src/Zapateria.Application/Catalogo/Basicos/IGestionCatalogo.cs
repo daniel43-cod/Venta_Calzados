@@ -3,7 +3,7 @@ using Zapateria.Domain.Common;
 
 namespace Zapateria.Application.Catalogo.Basicos;
 
-/// <summary>Operaciones comunes de las listas del catálogo (marcas, categorías, colores y tallas).</summary>
+/// <summary>Operaciones comunes de las listas del catálogo (marcas, categorías y tallas).</summary>
 public interface IGestionCatalogo<in TConsulta, in TSolicitud, TResumen>
 {
     Task<Pagina<TResumen>> ListarAsync(TConsulta consulta, CancellationToken cancellationToken);

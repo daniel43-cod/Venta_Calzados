@@ -11,17 +11,14 @@ public static class ErroresCatalogo
     public static readonly Error CategoriaInactiva = Error.Conflicto(
         "producto.categoria_inactiva", "La categoría está desactivada; actívala o elige otra.");
 
-    public static readonly Error ColorInactivo = Error.Conflicto(
-        "variante.color_inactivo", "El color está desactivado; actívalo o elige otro.");
-
     public static readonly Error TallaInactiva = Error.Conflicto(
         "variante.talla_inactiva", "La talla está desactivada; actívala o elige otra.");
 
     public static readonly Error SinVariantes = Error.Validacion(
-        "variante.lista_vacia", "Elige al menos un color y una talla.");
+        "variante.lista_vacia", "Elige al menos una talla.");
 
-    public static Error VarianteRepetida(string color, string talla) => Error.Conflicto(
-        "variante.repetida", $"El producto ya tiene la variante {color} talla {talla}. Si está desactivada, actívala.");
+    public static Error VarianteRepetida(string talla) => Error.Conflicto(
+        "variante.repetida", $"El producto ya tiene la talla {talla}. Si está desactivada, actívala.");
 
     public static Error SkuRepetido(string sku) => Error.Conflicto(
         "variante.sku_repetido", $"El SKU {sku} ya lo usa otra variante.");

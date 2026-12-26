@@ -3,7 +3,7 @@ using Zapateria.Domain.Common;
 namespace Zapateria.Domain.Catalogo;
 
 /// <summary>
-/// Foto de un producto, guardada en S3 (aquí solo va la clave). Puede ser de un color o general.
+/// Foto de un producto, guardada en S3 (aquí solo va la clave). La primera queda como principal.
 /// No se borra: se quita (inactiva) para conservar el historial.
 /// </summary>
 public sealed class ProductoImagen : Entidad
@@ -14,16 +14,14 @@ public sealed class ProductoImagen : Entidad
     {
     }
 
-    internal ProductoImagen(string clave, long? colorId, int orden)
+    internal ProductoImagen(string clave, int orden)
     {
         Clave = clave;
-        ColorId = colorId;
         Orden = orden;
         Activo = true;
     }
 
     public long ProductoId { get; private set; }
-    public long? ColorId { get; private set; }
 
     /// <summary>Clave base en S3; cada tamaño (miniatura, grande) se guarda con un sufijo a partir de ella.</summary>
     public string Clave { get; private set; } = string.Empty;

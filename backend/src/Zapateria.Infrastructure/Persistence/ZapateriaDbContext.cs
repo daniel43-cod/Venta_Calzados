@@ -15,7 +15,6 @@ public class ZapateriaDbContext(DbContextOptions<ZapateriaDbContext> options) : 
     public DbSet<TokenRefresco> TokensRefresco => Set<TokenRefresco>();
     public DbSet<Marca> Marcas => Set<Marca>();
     public DbSet<Categoria> Categorias => Set<Categoria>();
-    public DbSet<Color> Colores => Set<Color>();
     public DbSet<Talla> Tallas => Set<Talla>();
     public DbSet<Producto> Productos => Set<Producto>();
     public DbSet<ProductoVariante> ProductoVariantes => Set<ProductoVariante>();

@@ -27,17 +27,15 @@ public sealed class SolicitudProductoValidator : AbstractValidator<SolicitudProd
 
 public sealed class SolicitudAgregarVariantesValidator : AbstractValidator<SolicitudAgregarVariantes>
 {
-    /// <summary>Tope por lote: evita crear cientos de variantes por un clic equivocado.</summary>
-    public const int CombinacionesMaximas = 200;
+    /// <summary>Tope por lote: no puede haber más tallas que los números permitidos.</summary>
+    public const int TallasMaximasPorLote = Talla.NumeroMaximo - Talla.NumeroMinimo + 1;
 
     public SolicitudAgregarVariantesValidator()
     {
-        RuleFor(s => s.ColorIds).NotEmpty().WithMessage("Elige al menos un color.");
-        RuleFor(s => s.TallaIds).NotEmpty().WithMessage("Elige al menos una talla.");
-        RuleFor(s => s)
-            .Must(s => s.ColorIds is null || s.TallaIds is null || s.ColorIds.Distinct().Count() * s.TallaIds.Distinct().Count() <= CombinacionesMaximas)
-            .WithName("tallaIds")
-            .WithMessage($"Máximo {CombinacionesMaximas} variantes por vez.");
+        RuleFor(s => s.TallaIds)
+            .NotEmpty().WithMessage("Elige al menos una talla.")
+            .Must(ids => ids is null || ids.Distinct().Count() <= TallasMaximasPorLote)
+            .WithMessage($"Máximo {TallasMaximasPorLote} tallas por vez.");
         RuleFor(s => s.Precio!.Value).PrecioValido().When(s => s.Precio.HasValue).OverridePropertyName("precio");
         RuleFor(s => s.ExistenciaMinima).ExistenciaMinimaValida();
     }

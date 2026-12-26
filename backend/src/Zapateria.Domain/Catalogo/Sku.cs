@@ -1,8 +1,8 @@
 namespace Zapateria.Domain.Catalogo;
 
 /// <summary>
-/// Código interno de la variante: código del producto, abreviatura del color y talla, separados por guion
-/// (RX-NEG-40). Se propone solo y se puede editar; es único en todo el catálogo.
+/// Código interno de la variante: código del producto y talla, separados por guion
+/// (RX-40). Se propone solo y se puede editar; es único en todo el catálogo.
 /// </summary>
 public static class Sku
 {
@@ -12,8 +12,8 @@ public static class Sku
     /// <summary>Mayúsculas, números, punto y guion. Expresión para el CHECK de la base de datos.</summary>
     public const string PatronSql = "^[A-Z0-9.-]{1,30}$";
 
-    public static string Proponer(string codigoProducto, string abreviaturaColor, string codigoTalla) =>
-        Normalizar(string.Join(Separador, codigoProducto, abreviaturaColor, codigoTalla));
+    public static string Proponer(string codigoProducto, string codigoTalla) =>
+        Normalizar(string.Join(Separador, codigoProducto, codigoTalla));
 
     public static string Normalizar(string sku) => sku.Trim().ToUpperInvariant();
 

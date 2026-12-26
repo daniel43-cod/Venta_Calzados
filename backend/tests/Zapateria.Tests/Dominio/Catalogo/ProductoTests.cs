@@ -8,8 +8,6 @@ public class ProductoTests
 
     private readonly Marca _marca = new("Nike") { Id = 1 };
     private readonly Categoria _categoria = new("Deportivo") { Id = 1 };
-    private readonly Color _negro = new("Negro", "NEG", "#1A1A1A") { Id = 1 };
-    private readonly Color _blanco = new("Blanco", "BLA", "#FFFFFF") { Id = 2 };
     private readonly Talla _t40 = new(40) { Id = 1 };
     private readonly Talla _t41 = new(41) { Id = 2 };
 
@@ -31,7 +29,7 @@ public class ProductoTests
     {
         _marca.Desactivar();
 
-        var resultado = Producto.Crear(Datos(), _marca, _categoria, "productos/a", null);
+        var resultado = Producto.Crear(Datos(), _marca, _categoria, "productos/a");
 
         Assert.Equal(ErroresCatalogo.MarcaInactiva, resultado.Error);
     }
@@ -41,7 +39,7 @@ public class ProductoTests
     {
         _categoria.Desactivar();
 
-        var resultado = Producto.Crear(Datos(), _marca, _categoria, "productos/a", null);
+        var resultado = Producto.Crear(Datos(), _marca, _categoria, "productos/a");
 
         Assert.Equal(ErroresCatalogo.CategoriaInactiva, resultado.Error);
     }
@@ -75,7 +73,7 @@ public class ProductoTests
     {
         var producto = CrearProducto();
 
-        var resultado = producto.AgregarVariantes([Variante(_negro, _t40, 100m), Variante(_negro, _t41, 150m)]);
+        var resultado = producto.AgregarVariantes([Variante(_t40, 100m), Variante(_t41, 150m)]);
 
         Assert.True(resultado.EsExito);
         Assert.Equal([100m, 150m], producto.Variantes.Select(v => v.Precio));
@@ -83,23 +81,23 @@ public class ProductoTests
     }
 
     [Fact]
-    public void No_repite_la_misma_combinacion_de_color_y_talla()
+    public void No_repite_la_misma_talla()
     {
         var producto = CrearProducto();
-        producto.AgregarVariantes([Variante(_negro, _t40)]);
+        producto.AgregarVariantes([Variante(_t40)]);
 
-        var resultado = producto.AgregarVariantes([Variante(_negro, _t40, sku: "OTRO-SKU")]);
+        var resultado = producto.AgregarVariantes([Variante(_t40, sku: "OTRO-SKU")]);
 
         Assert.Equal("variante.repetida", resultado.Error?.Codigo);
         Assert.Single(producto.Variantes);
     }
 
     [Fact]
-    public void No_repite_la_combinacion_dentro_del_mismo_lote_y_no_agrega_nada()
+    public void No_repite_la_talla_dentro_del_mismo_lote_y_no_agrega_nada()
     {
         var producto = CrearProducto();
 
-        var resultado = producto.AgregarVariantes([Variante(_negro, _t40), Variante(_negro, _t40, sku: "OTRO")]);
+        var resultado = producto.AgregarVariantes([Variante(_t40), Variante(_t40, sku: "OTRO")]);
 
         Assert.Equal("variante.repetida", resultado.Error?.Codigo);
         Assert.Empty(producto.Variantes);
@@ -110,20 +108,18 @@ public class ProductoTests
     {
         var producto = CrearProducto();
 
-        var resultado = producto.AgregarVariantes([Variante(_negro, _t40, sku: "rx-1"), Variante(_blanco, _t40, sku: "RX-1")]);
+        var resultado = producto.AgregarVariantes([Variante(_t40, sku: "rx-1"), Variante(_t41, sku: "RX-1")]);
 
         Assert.Equal("variante.sku_repetido", resultado.Error?.Codigo);
     }
 
     [Fact]
-    public void No_agrega_variantes_con_un_color_o_una_talla_desactivados()
+    public void No_agrega_variantes_con_una_talla_desactivada()
     {
         var producto = CrearProducto();
-        _blanco.Desactivar();
         _t41.Desactivar();
 
-        Assert.Equal(ErroresCatalogo.ColorInactivo, producto.AgregarVariantes([Variante(_blanco, _t40)]).Error);
-        Assert.Equal(ErroresCatalogo.TallaInactiva, producto.AgregarVariantes([Variante(_negro, _t41)]).Error);
+        Assert.Equal(ErroresCatalogo.TallaInactiva, producto.AgregarVariantes([Variante(_t41)]).Error);
     }
 
     [Fact]
@@ -137,7 +133,7 @@ public class ProductoTests
     {
         var producto = CrearProducto();
 
-        producto.AgregarVariantes([Variante(_negro, _t40) with { CodigoBarras = "  ", OrigenCodigoBarras = OrigenCodigoBarras.Manual }]);
+        producto.AgregarVariantes([Variante(_t40) with { CodigoBarras = "  ", OrigenCodigoBarras = OrigenCodigoBarras.Manual }]);
 
         var variante = Assert.Single(producto.Variantes);
         Assert.Null(variante.CodigoBarras);
@@ -239,14 +235,14 @@ public class ProductoTests
     }
 
     [Fact]
-    public void No_se_activa_una_variante_si_su_color_esta_desactivado()
+    public void No_se_activa_una_variante_si_su_talla_esta_desactivada()
     {
         var producto = ProductoConVariantes();
         var variante = producto.Variantes.First();
         producto.DesactivarVariante(variante.Id);
-        _negro.Desactivar();
+        _t40.Desactivar();
 
-        Assert.Equal(ErroresCatalogo.ColorInactivo, producto.ActivarVariante(variante.Id).Error);
+        Assert.Equal(ErroresCatalogo.TallaInactiva, producto.ActivarVariante(variante.Id).Error);
     }
 
     [Fact]
@@ -254,11 +250,10 @@ public class ProductoTests
     {
         var producto = CrearProducto();
 
-        var segunda = producto.AgregarImagen("productos/b", _negro.Id);
+        var segunda = producto.AgregarImagen("productos/b");
 
         Assert.Equal(2, segunda.Orden);
         Assert.False(segunda.EsPrincipal);
-        Assert.Equal(_negro.Id, segunda.ColorId);
     }
 
     [Fact]
@@ -329,16 +324,16 @@ public class ProductoTests
 
     private static DatosProducto Datos() => new("Runner X", "rx", Genero.Unisex, "Tenis para correr", 450m, null);
 
-    private Producto CrearProducto() => Producto.Crear(Datos(), _marca, _categoria, "productos/a", null).Valor;
+    private Producto CrearProducto() => Producto.Crear(Datos(), _marca, _categoria, "productos/a").Valor;
 
-    private static DatosVariante Variante(Color color, Talla talla, decimal precio = 450m, string? sku = null) =>
-        new(color, talla, sku ?? Sku.Proponer("RX", color.Abreviatura, talla.CodigoParaSku), null, null, precio, 2, Medidas.Ninguna);
+    private static DatosVariante Variante(Talla talla, decimal precio = 450m, string? sku = null) =>
+        new(talla, sku ?? Sku.Proponer("RX", talla.CodigoParaSku), null, null, precio, 2, Medidas.Ninguna);
 
     /// <summary>Producto con dos variantes a las que se les da id, como si ya estuvieran guardadas.</summary>
     private Producto ProductoConVariantes()
     {
         var producto = CrearProducto();
-        var variantes = producto.AgregarVariantes([Variante(_negro, _t40), Variante(_negro, _t41)]).Valor;
+        var variantes = producto.AgregarVariantes([Variante(_t40), Variante(_t41)]).Valor;
         for (var i = 0; i < variantes.Count; i++)
         {
             variantes[i].Id = i + 1;
@@ -352,7 +347,7 @@ public class ProductoTests
         var producto = CrearProducto();
         for (var i = 1; i < cantidad; i++)
         {
-            producto.AgregarImagen($"productos/{i}", null);
+            producto.AgregarImagen($"productos/{i}");
         }
 
         var id = 1;

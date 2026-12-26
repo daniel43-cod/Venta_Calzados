@@ -9,7 +9,7 @@ using Zapateria.Domain.Seguridad;
 namespace Zapateria.Api.Controladores;
 
 /// <summary>
-/// Productos con sus variantes (color + talla) y fotos. Ver exige <c>productos.ver</c>; todo cambio,
+/// Productos con sus variantes (una por talla) y fotos. Ver exige <c>productos.ver</c>; todo cambio,
 /// incluido publicar en la tienda en línea, exige <c>productos.gestionar</c>. Cada cambio devuelve el producto completo.
 /// </summary>
 [ApiController]
@@ -45,12 +45,11 @@ public sealed class ProductosController : ControllerBase
     public async Task<IActionResult> Crear(
         [FromForm] SolicitudProducto solicitud,
         IFormFile? imagen,
-        [FromForm] long? colorImagenId,
         [FromServices] GestionProductos caso,
         CancellationToken cancellationToken)
     {
         var archivo = await ArchivosSubidos.LeerAsync(imagen, cancellationToken);
-        var resultado = await caso.CrearAsync(solicitud, archivo, colorImagenId, cancellationToken);
+        var resultado = await caso.CrearAsync(solicitud, archivo, cancellationToken);
         return resultado.EsExito
             ? Created($"/api/productos/{resultado.Valor.Id}", resultado.Valor)
             : this.Problema(resultado.Error);
@@ -84,7 +83,7 @@ public sealed class ProductosController : ControllerBase
         long id, SolicitudEstado solicitud, [FromServices] GestionProductos caso, CancellationToken cancellationToken) =>
         Responder(await caso.CambiarEstadoAsync(id, solicitud.Activo, cancellationToken));
 
-    /// <summary>Crea una variante por cada combinación de color y talla, con SKU propuesto.</summary>
+    /// <summary>Crea una variante por cada talla elegida, con SKU propuesto.</summary>
     [HttpPost("{id:long}/variantes")]
     [ExigePermiso(Permisos.ProductosGestionar)]
     [ProducesResponseType<ProductoDetalle>(StatusCodes.Status200OK)]
@@ -134,7 +133,7 @@ public sealed class ProductosController : ControllerBase
         long id, long varianteId, [FromServices] GestionVariantes caso, CancellationToken cancellationToken) =>
         Responder(await caso.GenerarCodigoBarrasAsync(id, varianteId, cancellationToken));
 
-    /// <summary>Agrega una foto (JPEG, PNG o WebP de hasta 10 MB), opcionalmente de un color.</summary>
+    /// <summary>Agrega una foto (JPEG, PNG o WebP de hasta 10 MB).</summary>
     [HttpPost("{id:long}/imagenes")]
     [ExigePermiso(Permisos.ProductosGestionar)]
     [Consumes("multipart/form-data")]
@@ -147,12 +146,11 @@ public sealed class ProductosController : ControllerBase
     public async Task<IActionResult> AgregarImagen(
         long id,
         IFormFile? imagen,
-        [FromForm] long? colorId,
         [FromServices] GestionImagenesProducto caso,
         CancellationToken cancellationToken)
     {
         var archivo = await ArchivosSubidos.LeerAsync(imagen, cancellationToken);
-        return Responder(await caso.AgregarAsync(id, archivo, colorId, cancellationToken));
+        return Responder(await caso.AgregarAsync(id, archivo, cancellationToken));
     }
 
     [HttpPut("{id:long}/imagenes/{imagenId:long}/principal")]

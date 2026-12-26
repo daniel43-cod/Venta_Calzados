@@ -32,10 +32,5 @@ internal sealed class ProductoImagenConfiguracion : IEntityTypeConfiguration<Pro
             .IsUnique()
             .HasFilter("es_principal")
             .HasDatabaseName("ux_producto_imagenes_una_principal");
-
-        builder.HasOne<Color>().WithMany().HasForeignKey(i => i.ColorId).OnDelete(DeleteBehavior.Restrict);
-
-        // Índice de la clave foránea color_id (fotos por color en el detalle).
-        builder.HasIndex(i => i.ColorId, "ix_producto_imagenes_color_id");
     }
 }

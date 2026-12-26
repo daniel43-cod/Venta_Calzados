@@ -9,44 +9,41 @@ namespace Zapateria.Tests.Integracion;
 public class CatalogoBaseDatosTests(PostgresFixture postgres) : BaseDePrueba(postgres)
 {
     private const int Tallas = 30; // 17 a 46
-    private const int ColoresIniciales = 11;
 
     [Fact]
-    public async Task La_primera_instalacion_siembra_tallas_de_17_a_46_y_colores()
+    public async Task La_primera_instalacion_siembra_tallas_de_17_a_46()
     {
         await InicializarAsync();
 
-        var (tallas, menor, mayor, colores) = await ConDbAsync(async db => (
+        var (tallas, menor, mayor) = await ConDbAsync(async db => (
             await db.Tallas.CountAsync(CancellationToken),
             await db.Tallas.MinAsync(t => t.Numero, CancellationToken),
-            await db.Tallas.MaxAsync(t => t.Numero, CancellationToken),
-            await db.Colores.CountAsync(CancellationToken)));
+            await db.Tallas.MaxAsync(t => t.Numero, CancellationToken)));
 
         Assert.Equal((Tallas, 17, 46), (tallas, menor, mayor));
-        Assert.Equal(ColoresIniciales, colores);
     }
 
     [Fact]
     public async Task La_siembra_no_vuelve_a_crear_lo_que_el_dueno_desactivo()
     {
         await InicializarAsync();
-        await ConDbAsync(db => db.Colores.Where(c => c.Abreviatura == "ROS")
-            .ExecuteUpdateAsync(s => s.SetProperty(c => c.Activo, false), CancellationToken));
+        await ConDbAsync(db => db.Tallas.Where(t => t.Numero == 17)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.Activo, false), CancellationToken));
 
         await InicializarAsync();
 
-        var (colores, rosado) = await ConDbAsync(async db => (
-            await db.Colores.CountAsync(CancellationToken),
-            await db.Colores.SingleAsync(c => c.Abreviatura == "ROS", CancellationToken)));
-        Assert.Equal(ColoresIniciales, colores);
-        Assert.False(rosado.Activo);
+        var (tallas, diecisiete) = await ConDbAsync(async db => (
+            await db.Tallas.CountAsync(CancellationToken),
+            await db.Tallas.SingleAsync(t => t.Numero == 17, CancellationToken)));
+        Assert.Equal(Tallas, tallas);
+        Assert.False(diecisiete.Activo);
     }
 
     [Fact]
     public async Task Guarda_y_lee_un_producto_completo_con_variantes_medidas_e_imagenes()
     {
         await InicializarAsync();
-        var id = await GuardarProductoAsync("RX", "RX-NEG-40", "4006381333931");
+        var id = await GuardarProductoAsync("RX", "RX-40", "4006381333931");
 
         var producto = await ConDbAsync(db => db.Productos.AsNoTracking()
             .Include(p => p.Variantes).ThenInclude(v => v.Talla)
@@ -54,7 +51,7 @@ public class CatalogoBaseDatosTests(PostgresFixture postgres) : BaseDePrueba(pos
             .SingleAsync(p => p.Id == id, CancellationToken));
 
         var variante = Assert.Single(producto.Variantes);
-        Assert.Equal("RX-NEG-40", variante.Sku);
+        Assert.Equal("RX-40", variante.Sku);
         Assert.Equal(OrigenCodigoBarras.Fabricante, variante.OrigenCodigoBarras);
         Assert.Equal(26.5m, variante.Medidas.LargoPlantillaCm);
         Assert.Equal("Horma angosta", variante.Medidas.Descripcion);
@@ -107,20 +104,36 @@ public class CatalogoBaseDatosTests(PostgresFixture postgres) : BaseDePrueba(pos
     public async Task La_base_rechaza_un_sku_repetido_en_otro_producto()
     {
         await InicializarAsync();
-        await GuardarProductoAsync("RX", "RX-NEG-40", null);
+        await GuardarProductoAsync("RX", "RX-40", null);
 
-        var error = await Assert.ThrowsAsync<DbUpdateException>(() => GuardarProductoAsync("RY", "RX-NEG-40", null));
+        var error = await Assert.ThrowsAsync<DbUpdateException>(() => GuardarProductoAsync("RY", "RX-40", null));
 
         Assert.Equal("ix_producto_variantes_sku", Assert.IsType<PostgresException>(error.InnerException).ConstraintName);
+    }
+
+    [Fact]
+    public async Task La_base_rechaza_la_misma_talla_dos_veces_en_un_producto()
+    {
+        await InicializarAsync();
+        var id = await GuardarProductoAsync("RX", "RX-40", null);
+
+        var error = await ConDbAsync(db => Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync(
+            """
+            INSERT INTO producto_variantes (producto_id, talla_id, sku, precio, existencia_minima, activo, creado_en)
+            SELECT producto_id, talla_id, 'RX-40-B', precio, existencia_minima, true, now()
+            FROM producto_variantes WHERE producto_id = {0}
+            """, [id], CancellationToken)));
+
+        Assert.Equal("ix_producto_variantes_producto_id_talla_id", error.ConstraintName);
     }
 
     [Fact]
     public async Task La_base_rechaza_un_codigo_de_barras_repetido_en_otro_producto()
     {
         await InicializarAsync();
-        await GuardarProductoAsync("RX", "RX-NEG-40", "4006381333931");
+        await GuardarProductoAsync("RX", "RX-40", "4006381333931");
 
-        var error = await Assert.ThrowsAsync<DbUpdateException>(() => GuardarProductoAsync("RY", "RY-NEG-40", "4006381333931"));
+        var error = await Assert.ThrowsAsync<DbUpdateException>(() => GuardarProductoAsync("RY", "RY-40", "4006381333931"));
 
         Assert.Equal("ix_producto_variantes_codigo_barras", Assert.IsType<PostgresException>(error.InnerException).ConstraintName);
     }
@@ -128,7 +141,7 @@ public class CatalogoBaseDatosTests(PostgresFixture postgres) : BaseDePrueba(pos
     [Theory]
     [InlineData("UPDATE producto_variantes SET precio = 0", "ck_producto_variantes_precio")]
     [InlineData("UPDATE producto_variantes SET existencia_minima = -1", "ck_producto_variantes_existencia_minima")]
-    [InlineData("UPDATE producto_variantes SET sku = 'rx neg'", "ck_producto_variantes_sku")]
+    [InlineData("UPDATE producto_variantes SET sku = 'rx 40'", "ck_producto_variantes_sku")]
     [InlineData("UPDATE producto_variantes SET codigo_barras = '12AB5678'", "ck_producto_variantes_codigo_barras")]
     [InlineData("UPDATE producto_variantes SET origen_codigo_barras = NULL", "ck_producto_variantes_codigo_con_origen")]
     [InlineData("UPDATE producto_variantes SET largo_plantilla_cm = 0", "ck_producto_variantes_largo_plantilla")]
@@ -138,12 +151,11 @@ public class CatalogoBaseDatosTests(PostgresFixture postgres) : BaseDePrueba(pos
     [InlineData("UPDATE productos SET publicado = true", "ck_productos_publicado_en")]
     [InlineData("UPDATE productos SET publicado = true, publicado_en = now(), activo = false", "ck_productos_publicado_activo")]
     [InlineData("UPDATE producto_imagenes SET activo = false", "ck_producto_imagenes_principal_activa")]
-    [InlineData("UPDATE colores SET hex = '#zzzzzz' WHERE abreviatura = 'NEG'", "ck_colores_hex")]
     [InlineData("UPDATE tallas SET numero = 0 WHERE numero = 40", "ck_tallas_numero")]
     public async Task La_base_rechaza_datos_invalidos_aunque_el_codigo_fallara(string sql, string restriccion)
     {
         await InicializarAsync();
-        await GuardarProductoAsync("RX", "RX-NEG-40", "4006381333931");
+        await GuardarProductoAsync("RX", "RX-40", "4006381333931");
 
         var error = await ConDbAsync(db => Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync(sql, CancellationToken)));
 
@@ -154,11 +166,11 @@ public class CatalogoBaseDatosTests(PostgresFixture postgres) : BaseDePrueba(pos
     public async Task La_base_permite_una_sola_imagen_principal_por_producto()
     {
         await InicializarAsync();
-        var id = await GuardarProductoAsync("RX", "RX-NEG-40", null);
+        var id = await GuardarProductoAsync("RX", "RX-40", null);
         await ConDbAsync(async db =>
         {
             var producto = await db.Productos.Include(p => p.Imagenes).SingleAsync(p => p.Id == id, CancellationToken);
-            producto.AgregarImagen("productos/segunda", null);
+            producto.AgregarImagen("productos/segunda");
             await db.SaveChangesAsync(CancellationToken);
         });
 
@@ -173,14 +185,13 @@ public class CatalogoBaseDatosTests(PostgresFixture postgres) : BaseDePrueba(pos
         {
             var marca = await db.Marcas.FirstOrDefaultAsync(CancellationToken) ?? new Marca("Nike");
             var categoria = await db.Categorias.FirstOrDefaultAsync(CancellationToken) ?? new Categoria("Deportivo");
-            var negro = await db.Colores.SingleAsync(c => c.Abreviatura == "NEG", CancellationToken);
             var talla = await db.Tallas.SingleAsync(t => t.Numero == 40, CancellationToken);
 
             var datos = new DatosProducto("Runner X", codigo, Genero.Unisex, null, 450m, 1.5m);
-            var producto = Producto.Crear(datos, marca, categoria, $"productos/{Guid.NewGuid():N}", negro.Id).Valor;
+            var producto = Producto.Crear(datos, marca, categoria, $"productos/{Guid.NewGuid():N}").Valor;
             var origen = codigoBarras is null ? (OrigenCodigoBarras?)null : OrigenCodigoBarras.Fabricante;
             producto.AgregarVariantes([new DatosVariante(
-                negro, talla, sku, codigoBarras, origen, 150m, 2, new Medidas(26.5m, 11m, 9.5m, "Horma angosta"))]);
+                talla, sku, codigoBarras, origen, 150m, 2, new Medidas(26.5m, 11m, 9.5m, "Horma angosta"))]);
 
             db.Productos.Add(producto);
             await db.SaveChangesAsync(CancellationToken);

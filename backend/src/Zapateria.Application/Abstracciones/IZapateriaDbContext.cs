@@ -17,7 +17,6 @@ public interface IZapateriaDbContext
     DbSet<TokenRefresco> TokensRefresco { get; }
     DbSet<Marca> Marcas { get; }
     DbSet<Categoria> Categorias { get; }
-    DbSet<Color> Colores { get; }
     DbSet<Talla> Tallas { get; }
     DbSet<Producto> Productos { get; }
     DbSet<ProductoVariante> ProductoVariantes { get; }

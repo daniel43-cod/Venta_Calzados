@@ -24,7 +24,6 @@ public static class DependencyInjection
         // Catálogo
         services.AddScoped<GestionMarcas>();
         services.AddScoped<GestionCategorias>();
-        services.AddScoped<GestionColores>();
         services.AddScoped<GestionTallas>();
         services.AddScoped<ProductosCompletos>();
         services.AddScoped<ListarProductos>();
