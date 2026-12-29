@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react'
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { LimiteDeErrores } from './components/LimiteDeErrores.tsx'
 import { Cargando } from './components/ui/Cargando.tsx'
 import { Permisos } from './features/sesion/permisos.ts'
@@ -25,6 +25,8 @@ const ListaTallas = lazy(() => import('./features/catalogo/PestanasCatalogo.tsx'
 const NuevoProducto = lazy(() => import('./features/productos/NuevoProducto.tsx').then((m) => ({ default: m.NuevoProducto })))
 const DetalleProducto = lazy(() => import('./features/productos/DetalleProducto.tsx').then((m) => ({ default: m.DetalleProducto })))
 const ListaInventario = lazy(() => import('./features/inventario/ListaInventario.tsx').then((m) => ({ default: m.ListaInventario })))
+const SeccionCompras = lazy(() => import('./features/compras/SeccionCompras.tsx').then((m) => ({ default: m.SeccionCompras })))
+const ListaProveedores = lazy(() => import('./features/compras/ListaProveedores.tsx').then((m) => ({ default: m.ListaProveedores })))
 
 export function App() {
   return (
@@ -53,6 +55,13 @@ export function App() {
                 </Route>
                 <Route element={<RequierePermiso permisos={[Permisos.InventarioVer]} />}>
                   <Route path="inventario" element={<ListaInventario />} />
+                </Route>
+                <Route element={<RequierePermiso permisos={[Permisos.ComprasGestionar]} />}>
+                  <Route path="compras" element={<SeccionCompras />}>
+                    {/* Hasta que existan las compras (Paso 5), la sección abre en Proveedores. */}
+                    <Route index element={<Navigate to="proveedores" replace />} />
+                    <Route path="proveedores" element={<ListaProveedores />} />
+                  </Route>
                 </Route>
                 <Route element={<RequierePermiso permisos={[Permisos.UsuariosGestionar, Permisos.RolesGestionar]} />}>
                   <Route path="usuarios" element={<SeccionUsuarios />}>

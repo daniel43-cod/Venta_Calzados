@@ -91,7 +91,7 @@ Cada módulo lista sus historias de usuario principales; las de fase 2 van marca
 
 ### Proveedores y compras
 
-1. Como administrador, quiero registrar proveedores con nombre obligatorio; NIT, teléfono, correo y dirección son opcionales.
+1. Como administrador, quiero registrar proveedores con nombre obligatorio; NIT, teléfono, correo y dirección son opcionales. El nombre no se repite (sin distinguir mayúsculas); el NIT se valida con su dígito verificador de la SAT y sí se puede repetir, por ejemplo para dos sucursales del mismo proveedor (decidido en la Entrega 2). Los proveedores no se borran: se desactivan.
 2. Como bodeguero, quiero registrar una compra con su detalle (variante, cantidad, costo unitario), que sume al inventario al confirmarla.
 3. Como administrador, quiero anular una compra mal registrada, revirtiendo su efecto en el inventario. Si algún par de esa compra ya se vendió y no alcanza la existencia, el sistema no permite anularla y dice qué tallas faltan; la diferencia se corrige con un ajuste.
 
