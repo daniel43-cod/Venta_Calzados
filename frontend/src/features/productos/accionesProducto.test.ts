@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PIDE_CONFIRMACION, accionDeEstado, accionDePublicacion, motivoParaNoPublicar } from './accionesProducto.ts'
+import { PIDE_CONFIRMACION, accionDeEstado, accionDePublicacion, estadoDeDetalle, motivoParaNoPublicar } from './accionesProducto.ts'
 import type { ProductoResumen } from './tipos.ts'
 
 function producto(cambios: Partial<ProductoResumen> = {}): ProductoResumen {
@@ -37,5 +37,33 @@ describe('acciones de producto', () => {
     expect(motivoParaNoPublicar(producto({ activo: false }))).toBe('actívalo primero')
     expect(motivoParaNoPublicar(producto({ variantesActivas: 0 }))).toBe('necesita al menos una talla activa')
     expect(motivoParaNoPublicar(producto({ publicado: true, variantesActivas: 0 }))).toBeNull()
+  })
+})
+
+describe('estadoDeDetalle', () => {
+  it('cuenta las tallas activas del detalle para las mismas reglas de la lista', () => {
+    const talla = (id: number, activo: boolean) => ({
+      id,
+      talla: { id, numero: 38 + id },
+      sku: `RX-${38 + id}`,
+      codigoBarras: null,
+      origenCodigoBarras: null,
+      precio: 450,
+      existenciaMinima: 1,
+      medidas: { largoPlantillaCm: null, altoCm: null, anchoCm: null, descripcion: null },
+      activo,
+    })
+    const detalle = {
+      ...producto(),
+      descripcion: null,
+      precioBase: 450,
+      pesoLb: null,
+      publicadoEn: null,
+      imagenes: [],
+      variantes: [talla(1, true), talla(2, false)],
+    }
+
+    expect(estadoDeDetalle(detalle)).toEqual({ id: 1, nombre: 'Runner Xtreme', publicado: false, activo: true, variantesActivas: 1 })
+    expect(motivoParaNoPublicar(estadoDeDetalle({ ...detalle, variantes: [talla(2, false)] }))).toBe('necesita al menos una talla activa')
   })
 })

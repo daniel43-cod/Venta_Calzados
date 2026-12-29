@@ -1,4 +1,4 @@
-import { Barcode, Check, LoaderCircle, Ruler } from 'lucide-react'
+import { Ruler } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useFieldArray, useFormContext } from 'react-hook-form'
 import { Aviso } from '../../components/ui/Aviso.tsx'
@@ -7,11 +7,11 @@ import { Campo } from '../../components/ui/Campo.tsx'
 import { Cargando } from '../../components/ui/Cargando.tsx'
 import { Tarjeta } from '../../components/ui/Tarjeta.tsx'
 import { mensajeDeError } from '../../lib/api.ts'
-import { useEnLinea } from '../../lib/conexion.ts'
-import { CODIGO_BARRAS_LONGITUD_MAXIMA, EXISTENCIA_MINIMA_INICIAL, EXISTENCIA_MINIMA_MAXIMA } from '../../lib/reglas.ts'
+import { EXISTENCIA_MINIMA_INICIAL, EXISTENCIA_MINIMA_MAXIMA } from '../../lib/reglas.ts'
 import { apiTallas } from '../catalogo/api.ts'
 import type { TallaResumen } from '../catalogo/tipos.ts'
-import { useGenerarCodigoBarras } from './api.ts'
+import { BotonTalla } from './BotonTalla.tsx'
+import { CampoCodigoBarras } from './CampoCodigoBarras.tsx'
 import type { DatosNuevoProducto, FormularioNuevoProducto } from './esquemas.ts'
 import { existenciaMinimaEscrita, posicionParaTalla } from './tallasElegidas.ts'
 
@@ -58,7 +58,7 @@ export function EleccionTallas() {
             <legend className="text-[13px] font-semibold text-tinta">Marca las tallas que vas a vender</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {disponibles.map((talla) => (
-                <BotonTalla key={talla.id} talla={talla} elegida={fields.some((f) => f.tallaId === talla.id)} alAlternar={() => alternar(talla)} />
+                <BotonTalla key={talla.id} numero={talla.numero} elegida={fields.some((f) => f.tallaId === talla.id)} alAlternar={() => alternar(talla)} />
               ))}
             </div>
             {errorDeLista && (
@@ -125,16 +125,16 @@ function FilaTalla({ indice, numero, total }: PropsFila) {
         error={errores?.existenciaMinima?.message ?? errores?.tallaId?.message}
         {...register(`tallas.${indice}.existenciaMinima`, { valueAsNumber: true })}
       />
-      <CampoCodigoBarras indice={indice} total={total} />
+      <CodigoDeTalla indice={indice} total={total} />
     </li>
   )
 }
 
 /**
- * Código de barras de una talla: se escanea el de la caja, se pide uno al sistema con "Generar" (queda como
- * generado) o se deja vacío (el sistema lo genera al guardar). Si se edita uno generado, cuenta como de fábrica.
+ * Código de barras de una talla nueva: el de la caja, uno pedido con "Generar" (queda como generado) o vacío
+ * (el sistema lo genera al guardar). Si se edita uno generado, cuenta como de fábrica.
  */
-function CampoCodigoBarras({ indice, total }: { indice: number; total: number }) {
+function CodigoDeTalla({ indice, total }: { indice: number; total: number }) {
   const {
     register,
     setFocus,
@@ -144,73 +144,32 @@ function CampoCodigoBarras({ indice, total }: { indice: number; total: number })
     watch,
     formState: { errors, isSubmitted },
   } = useFormContext<FormularioNuevoProducto, unknown, DatosNuevoProducto>()
-  const generar = useGenerarCodigoBarras()
-  const enLinea = useEnLinea()
   const ruta = `tallas.${indice}.codigoBarras` as const
   const rutaOrigen = `tallas.${indice}.origenCodigoBarras` as const
   const esGenerado = watch(rutaOrigen) === 'generado' && watch(ruta) !== ''
 
-  const pedirCodigo = async () => {
-    try {
-      const { codigo } = await generar.mutateAsync()
-      setValue(ruta, codigo, { shouldDirty: true, shouldValidate: isSubmitted })
-      setValue(rutaOrigen, 'generado')
-      clearErrors(ruta)
-    } catch (error) {
-      setError(ruta, { type: 'server', message: mensajeDeError(error) })
-    }
-  }
-
   return (
-    <Campo
+    <CampoCodigoBarras
       etiqueta="Código de barras (opcional)"
-      inputMode="numeric"
-      autoComplete="off"
-      spellCheck={false}
-      maxLength={CODIGO_BARRAS_LONGITUD_MAXIMA}
       placeholder="Escanéalo o déjalo vacío"
       ayuda={esGenerado ? 'Generado por el sistema.' : undefined}
       error={errors.tallas?.[indice]?.codigoBarras?.message}
+      alGenerar={(codigo) => {
+        setValue(ruta, codigo, { shouldDirty: true, shouldValidate: isSubmitted })
+        setValue(rutaOrigen, 'generado')
+        clearErrors(ruta)
+      }}
+      alFallarGenerar={(mensaje) => setError(ruta, { type: 'server', message: mensaje })}
       onKeyDown={(e) => {
         if (e.key !== 'Enter') return
         e.preventDefault()
         if (indice < total - 1) setFocus(`tallas.${indice + 1}.codigoBarras`)
       }}
-      anchoAccesorio="texto"
-      accesorio={
-        <button
-          type="button"
-          onClick={pedirCodigo}
-          disabled={generar.isPending || !enLinea}
-          title={enLinea ? undefined : 'Sin conexión: no se pueden generar códigos'}
-          aria-label="Generar código de barras"
-          className="inline-flex h-11 min-w-20 cursor-pointer items-center justify-center gap-1.5 rounded-r-[10px] px-3 text-[13px] font-bold text-dorado-oscuro hover:bg-crema focus-visible:outline-2 focus-visible:outline-dorado disabled:cursor-not-allowed disabled:opacity-55"
-        >
-          {generar.isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Barcode aria-hidden="true" className="size-4" />}
-          Generar
-        </button>
-      }
       {...register(ruta, {
         deps: otrosCodigos(indice, total),
         onChange: () => setValue(rutaOrigen, 'fabricante'),
       })}
     />
-  )
-}
-
-function BotonTalla({ talla, elegida, alAlternar }: { talla: TallaResumen; elegida: boolean; alAlternar: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={elegida}
-      onClick={alAlternar}
-      className={`inline-flex min-h-11 min-w-14 cursor-pointer items-center justify-center gap-1 rounded-xl border-[1.5px] px-3 text-[15px] font-bold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dorado ${
-        elegida ? 'border-dorado bg-crema text-cafe' : 'border-borde bg-campo text-tinta hover:border-dorado'
-      }`}
-    >
-      {elegida && <Check aria-hidden="true" className="size-4 text-dorado-oscuro" strokeWidth={2.4} />}
-      {talla.numero}
-    </button>
   )
 }
 

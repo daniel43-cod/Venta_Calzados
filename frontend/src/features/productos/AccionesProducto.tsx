@@ -4,14 +4,13 @@ import { BotonIcono } from '../../components/ui/BotonIcono.tsx'
 import { DialogoConfirmacion } from '../../components/ui/DialogoConfirmacion.tsx'
 import { mensajeDeError } from '../../lib/api.ts'
 import { notificar } from '../../lib/notificaciones.ts'
-import { PIDE_CONFIRMACION, TEXTO_HECHO, accionDeEstado, accionDePublicacion, motivoParaNoPublicar, type AccionProducto } from './accionesProducto.ts'
+import { PIDE_CONFIRMACION, TEXTO_HECHO, accionDeEstado, accionDePublicacion, motivoParaNoPublicar, type AccionProducto, type EstadoProducto } from './accionesProducto.ts'
 import { useCambiarEstadoProducto, useCambiarPublicacion } from './api.ts'
-import type { ProductoResumen } from './tipos.ts'
 
-export type SolicitudAccion = { accion: AccionProducto; producto: ProductoResumen }
+export type SolicitudAccion = { accion: AccionProducto; producto: EstadoProducto }
 
 /**
- * Publicar, despublicar, activar y desactivar desde la lista. Las acciones que quitan el producto de la vista
+ * Publicar, despublicar, activar y desactivar desde la lista o el detalle. Las acciones que quitan el producto de la vista
  * de los clientes esperan confirmación; las demás se hacen al tocar el botón. El error de una acción directa
  * se muestra arriba de la lista; el de una confirmada, dentro de su diálogo.
  */
@@ -63,7 +62,7 @@ export function useAccionesProducto() {
   }
 }
 
-type PropsBotones = { producto: ProductoResumen; procesando: boolean; alPedir: (accion: AccionProducto) => void }
+type PropsBotones = { producto: EstadoProducto; procesando: boolean; alPedir: (accion: AccionProducto) => void }
 
 /** Los dos botones de cada fila: tienda en línea y estado. */
 export function BotonesAccionProducto({ producto, procesando, alPedir }: PropsBotones) {
