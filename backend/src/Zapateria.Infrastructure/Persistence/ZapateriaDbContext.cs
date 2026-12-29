@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Zapateria.Application.Abstracciones;
 using Zapateria.Domain.Catalogo;
+using Zapateria.Domain.Compras;
 using Zapateria.Domain.Inventario;
 using Zapateria.Domain.Seguridad;
 
@@ -22,6 +23,7 @@ public class ZapateriaDbContext(DbContextOptions<ZapateriaDbContext> options) : 
     public DbSet<ProductoImagen> ProductoImagenes => Set<ProductoImagen>();
     public DbSet<Existencia> Existencias => Set<Existencia>();
     public DbSet<MovimientoInventario> MovimientosInventario => Set<MovimientoInventario>();
+    public DbSet<Proveedor> Proveedores => Set<Proveedor>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

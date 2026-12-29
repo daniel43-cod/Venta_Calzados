@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Zapateria.Domain.Catalogo;
+using Zapateria.Domain.Compras;
 using Zapateria.Domain.Inventario;
 using Zapateria.Domain.Seguridad;
 
@@ -24,6 +25,7 @@ public interface IZapateriaDbContext
     DbSet<ProductoImagen> ProductoImagenes { get; }
     DbSet<Existencia> Existencias { get; }
     DbSet<MovimientoInventario> MovimientosInventario { get; }
+    DbSet<Proveedor> Proveedores { get; }
 
     /// <summary>Para transacciones explícitas (operaciones de varios pasos que deben quedar completas o no quedar).</summary>
     DatabaseFacade Database { get; }

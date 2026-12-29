@@ -486,6 +486,80 @@ namespace Zapateria.Infrastructure.Persistence.Migraciones
                         });
                 });
 
+            modelBuilder.Entity("Zapateria.Domain.Compras.Proveedor", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activo");
+
+                    b.Property<DateTime?>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actualizado_en");
+
+                    b.Property<long?>("ActualizadoPor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("actualizado_por");
+
+                    b.Property<string>("Correo")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("correo");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<long?>("CreadoPor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creado_por");
+
+                    b.Property<string>("Direccion")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("direccion");
+
+                    b.Property<string>("Nit")
+                        .HasMaxLength(13)
+                        .HasColumnType("character varying(13)")
+                        .HasColumnName("nit");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("citext")
+                        .HasColumnName("nombre");
+
+                    b.Property<string>("Telefono")
+                        .HasMaxLength(8)
+                        .HasColumnType("character(8)")
+                        .HasColumnName("telefono")
+                        .IsFixedLength();
+
+                    b.HasKey("Id")
+                        .HasName("pk_proveedores");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique()
+                        .HasDatabaseName("ix_proveedores_nombre");
+
+                    b.ToTable("proveedores", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_proveedores_nit", "nit ~ '^[0-9]+[0-9K]$'");
+
+                            t.HasCheckConstraint("ck_proveedores_nombre_largo", "char_length(nombre) <= 120");
+
+                            t.HasCheckConstraint("ck_proveedores_nombre_no_vacio", "char_length(btrim(nombre)) > 0");
+
+                            t.HasCheckConstraint("ck_proveedores_telefono", "telefono ~ '^[0-9]{8}$'");
+                        });
+                });
+
             modelBuilder.Entity("Zapateria.Domain.Inventario.Existencia", b =>
                 {
                     b.Property<long>("Id")
