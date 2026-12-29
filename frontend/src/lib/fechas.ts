@@ -18,3 +18,18 @@ export function saludo(fecha: Date = new Date()): string {
   if (hora < HORA_INICIO_NOCHE) return 'Buenas tardes'
   return 'Buenas noches'
 }
+
+const formatoFechaHora = new Intl.DateTimeFormat('es-GT', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: ZONA_HORARIA,
+})
+
+/** "29 dic 2026, 13:14", en hora de Guatemala (la API manda la fecha en UTC). */
+export function fechaHora(fecha: string | Date): string {
+  return formatoFechaHora.format(typeof fecha === 'string' ? new Date(fecha) : fecha)
+}

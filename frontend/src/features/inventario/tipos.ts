@@ -1,0 +1,45 @@
+/** Estado de una talla (Domain/Inventario/EstadoExistencia.cs): lo calcula la API. */
+export type EstadoExistencia = 'disponible' | 'bajoMinimo' | 'agotado'
+
+/** Tipos de movimiento que existen hoy; venta y devolución llegan con el punto de venta. */
+export type TipoMovimiento = 'compra' | 'ajuste' | 'anulacion'
+
+/** El costo llega en null a quien no tiene inventario.ver_costos. */
+export type ExistenciaTalla = {
+  varianteId: number
+  talla: number
+  sku: string
+  cantidad: number
+  existenciaMinima: number
+  estado: EstadoExistencia
+  activa: boolean
+  costoPromedio: number | null
+}
+
+/** Un producto con sus tallas visibles: las activas y las inactivas a las que aún les quedan pares. */
+export type ExistenciasProducto = {
+  productoId: number
+  nombre: string
+  codigo: string
+  marca: string
+  activo: boolean
+  urlMiniatura: string | null
+  totalPares: number
+  tallas: ExistenciaTalla[]
+}
+
+export type MovimientoResumen = {
+  id: number
+  fecha: string
+  tipo: TipoMovimiento
+  cantidad: number
+  existenciaDespues: number
+  costoUnitario: number | null
+  motivo: string | null
+  usuario: string
+}
+
+/** El filtro de la pantalla: todos, o solo los productos con alguna talla bajo mínimo o agotada. */
+export type FiltroExistencia = 'todos' | 'bajoMinimo' | 'agotado'
+
+export type ConsultaInventario = { pagina: number; busqueda: string; filtro: FiltroExistencia }

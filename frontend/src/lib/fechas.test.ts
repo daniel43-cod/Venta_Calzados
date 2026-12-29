@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fechaLarga, saludo } from './fechas.ts'
+import { fechaHora, fechaLarga, saludo } from './fechas.ts'
 
 // Guatemala está en UTC-6 todo el año: las 14:00 UTC son las 08:00 allá.
 describe('saludo', () => {
@@ -17,5 +17,11 @@ describe('saludo', () => {
 describe('fechaLarga', () => {
   it('usa la fecha de Guatemala aunque en UTC ya sea otro día', () => {
     expect(fechaLarga(new Date('2026-12-25T03:00:00Z'))).toContain('24 de diciembre')
+  })
+})
+
+describe('fechaHora', () => {
+  it('muestra la fecha UTC de la API en hora de Guatemala', () => {
+    expect(fechaHora('2026-12-30T03:14:00Z')).toBe('29 dic 2026, 21:14')
   })
 })

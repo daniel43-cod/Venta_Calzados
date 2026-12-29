@@ -7,6 +7,8 @@ export const Permisos = {
   RolesGestionar: 'roles.gestionar',
   ProductosVer: 'productos.ver',
   ProductosGestionar: 'productos.gestionar',
+  InventarioVer: 'inventario.ver',
+  InventarioVerCostos: 'inventario.ver_costos',
 } as const
 
 export type Permiso = (typeof Permisos)[keyof typeof Permisos]

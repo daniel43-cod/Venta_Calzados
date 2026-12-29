@@ -24,6 +24,7 @@ const ListaProductos = lazy(() => import('./features/productos/ListaProductos.ts
 const ListaTallas = lazy(() => import('./features/catalogo/PestanasCatalogo.tsx').then((m) => ({ default: m.ListaTallas })))
 const NuevoProducto = lazy(() => import('./features/productos/NuevoProducto.tsx').then((m) => ({ default: m.NuevoProducto })))
 const DetalleProducto = lazy(() => import('./features/productos/DetalleProducto.tsx').then((m) => ({ default: m.DetalleProducto })))
+const ListaInventario = lazy(() => import('./features/inventario/ListaInventario.tsx').then((m) => ({ default: m.ListaInventario })))
 
 export function App() {
   return (
@@ -49,6 +50,9 @@ export function App() {
                   </Route>
                   {/* Fuera de SeccionCatalogo: muestra las pestañas sin el título "Productos", como en el boceto. */}
                   <Route path="productos/:id" element={<DetalleProducto />} />
+                </Route>
+                <Route element={<RequierePermiso permisos={[Permisos.InventarioVer]} />}>
+                  <Route path="inventario" element={<ListaInventario />} />
                 </Route>
                 <Route element={<RequierePermiso permisos={[Permisos.UsuariosGestionar, Permisos.RolesGestionar]} />}>
                   <Route path="usuarios" element={<SeccionUsuarios />}>

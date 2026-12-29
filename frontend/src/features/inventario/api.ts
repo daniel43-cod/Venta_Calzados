@@ -1,0 +1,38 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { api } from '../../lib/api.ts'
+import type { Pagina } from '../../lib/listados.ts'
+import { TAMANO_PAGINA } from '../../lib/reglas.ts'
+import { parametrosInventario } from './consulta.ts'
+import type { ConsultaInventario, ExistenciasProducto, MovimientoResumen } from './tipos.ts'
+
+/** Todo lo del inventario cuelga de esta clave: al cambiar un producto o mover existencias se invalida entera. */
+export const CLAVE_INVENTARIO = ['inventario'] as const
+
+export function useInventario(consulta: ConsultaInventario) {
+  return useQuery({
+    queryKey: [...CLAVE_INVENTARIO, 'lista', consulta],
+    queryFn: ({ signal }) =>
+      api<Pagina<ExistenciasProducto>>(`/inventario/productos?${parametrosInventario(consulta)}`, { senal: signal }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Existencias de un producto para su detalle; solo se piden si el usuario puede ver el inventario. */
+export function useExistenciasProducto(productoId: number, habilitado: boolean) {
+  return useQuery({
+    queryKey: [...CLAVE_INVENTARIO, 'producto', productoId],
+    queryFn: ({ signal }) => api<ExistenciasProducto>(`/inventario/productos/${productoId}`, { senal: signal }),
+    enabled: habilitado,
+  })
+}
+
+/** Historial de una talla, del más reciente al más antiguo. */
+export function useMovimientos(varianteId: number, pagina: number) {
+  const parametros = new URLSearchParams({ pagina: String(pagina), tamanoPagina: String(TAMANO_PAGINA) })
+  return useQuery({
+    queryKey: [...CLAVE_INVENTARIO, 'movimientos', varianteId, pagina],
+    queryFn: ({ signal }) =>
+      api<Pagina<MovimientoResumen>>(`/inventario/variantes/${varianteId}/movimientos?${parametros}`, { senal: signal }),
+    placeholderData: keepPreviousData,
+  })
+}

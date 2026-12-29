@@ -40,6 +40,7 @@ Se proponen cuatro roles, más el Superadministrador que se describe abajo. Los 
 | Crear y gestionar ofertas | Sí | No | No | No |
 | Registrar compras a proveedores | Sí | No | Sí | No |
 | Ajustar inventario (conteos, mermas) | Sí | No | Solo si el administrador le asigna el permiso | No |
+| Ver el costo promedio de cada talla (`inventario.ver_costos`) | Sí | No | Solo si el administrador le asigna el permiso | No |
 | Registrar ventas en tienda | Sí | Sí | No | No |
 | Gestionar pedidos en línea y envíos | Sí | Sí | Sí | No |
 | Ver reportes | Sí | Solo sus ventas | Solo inventario | No |
