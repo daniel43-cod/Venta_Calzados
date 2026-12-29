@@ -1,4 +1,5 @@
 using Zapateria.Domain.Common;
+using Zapateria.Domain.Inventario;
 
 namespace Zapateria.Domain.Catalogo;
 
@@ -27,6 +28,7 @@ public sealed class ProductoVariante : Entidad
         Talla = datos.Talla;
         TallaId = datos.Talla.Id;
         Activo = true;
+        Existencia = new Existencia();
         Actualizar(datos.Sku, datos.CodigoBarras, datos.OrigenCodigoBarras, datos.Precio, datos.ExistenciaMinima, datos.Medidas);
     }
 
@@ -45,6 +47,12 @@ public sealed class ProductoVariante : Entidad
 
     public Medidas Medidas { get; private set; } = Medidas.Ninguna;
     public bool Activo { get; private set; }
+
+    /// <summary>
+    /// Pares en la tienda y costo promedio. Nace en 0 con la talla, en el mismo guardado. Solo se carga cuando se pide:
+    /// para moverla se bloquea su fila (Application/Inventario/TransaccionesInventario), no se usa esta referencia.
+    /// </summary>
+    public Existencia Existencia { get; private set; } = null!;
 
     internal void Actualizar(
         string sku, string? codigoBarras, OrigenCodigoBarras? origen, decimal precio, int existenciaMinima, Medidas medidas)

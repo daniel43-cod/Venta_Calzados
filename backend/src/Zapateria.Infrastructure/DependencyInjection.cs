@@ -31,6 +31,7 @@ public static class DependencyInjection
             .AddInterceptors(proveedor.GetRequiredService<AuditoriaInterceptor>()));
         services.AddScoped<IZapateriaDbContext>(proveedor => proveedor.GetRequiredService<ZapateriaDbContext>());
         services.AddScoped<ICorrelativoCodigosBarras, CorrelativoCodigosBarras>();
+        services.AddScoped<IBloqueoExistencias, BloqueoExistencias>();
 
         services.AddSingleton<IHasherContrasenas, HasherContrasenas>();
         services.AddSingleton<IGeneradorTokens, GeneradorTokens>();

@@ -4,6 +4,7 @@ using Zapateria.Application.Catalogo;
 using Zapateria.Application.Catalogo.Basicos;
 using Zapateria.Application.Catalogo.Imagenes;
 using Zapateria.Application.Catalogo.Productos;
+using Zapateria.Application.Inventario;
 using Zapateria.Application.Usuarios;
 using Zapateria.Application.Usuarios.Autenticacion;
 using Zapateria.Application.Usuarios.Gestion;
@@ -34,6 +35,9 @@ public static class DependencyInjection
         services.AddScoped<VariantesNuevas>();
         services.AddScoped<GestionVariantes>();
         services.AddScoped<GestionImagenesProducto>();
+
+        // Inventario
+        services.AddScoped<TransaccionesInventario>();
 
         // Autenticación y autorización
         services.AddSingleton<CacheActores>();

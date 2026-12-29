@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Zapateria.Application.Abstracciones;
 using Zapateria.Domain.Catalogo;
+using Zapateria.Domain.Inventario;
 using Zapateria.Domain.Seguridad;
 
 namespace Zapateria.Infrastructure.Persistence;
@@ -19,6 +20,8 @@ public class ZapateriaDbContext(DbContextOptions<ZapateriaDbContext> options) : 
     public DbSet<Producto> Productos => Set<Producto>();
     public DbSet<ProductoVariante> ProductoVariantes => Set<ProductoVariante>();
     public DbSet<ProductoImagen> ProductoImagenes => Set<ProductoImagen>();
+    public DbSet<Existencia> Existencias => Set<Existencia>();
+    public DbSet<MovimientoInventario> MovimientosInventario => Set<MovimientoInventario>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

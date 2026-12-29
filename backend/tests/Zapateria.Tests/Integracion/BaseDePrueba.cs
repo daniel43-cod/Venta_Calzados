@@ -17,6 +17,7 @@ public abstract class BaseDePrueba(PostgresFixture postgres) : IAsyncLifetime
 {
     public const string ContrasenaSuperadmin = "contrasena-de-prueba";
 
+    private readonly UsuarioActualFijo _usuarioActual = new();
     private ServiceProvider? _servicios;
 
     protected IServiceProvider Servicios => _servicios ?? throw new InvalidOperationException("La prueba no se inicializó.");
@@ -42,7 +43,7 @@ public abstract class BaseDePrueba(PostgresFixture postgres) : IAsyncLifetime
 
         var servicios = new ServiceCollection()
             .AddLogging()
-            .AddSingleton<IUsuarioActual>(new UsuarioActualFijo());
+            .AddSingleton<IUsuarioActual>(_usuarioActual);
         servicios.AddApplication();
         servicios.AddInfrastructure(new ConfigurationBuilder().AddInMemoryCollection(configuracion).Build());
         _servicios = servicios.BuildServiceProvider(validateScopes: true);
@@ -82,8 +83,11 @@ public abstract class BaseDePrueba(PostgresFixture postgres) : IAsyncLifetime
 
     protected T Servicio<T>() where T : notnull => Servicios.GetRequiredService<T>();
 
+    /// <summary>A partir de aquí, lo que se guarde queda a nombre de ese usuario (null: sin sesión, como al arrancar).</summary>
+    protected void ActuarComo(long? usuarioId) => _usuarioActual.Id = usuarioId;
+
     private sealed class UsuarioActualFijo : IUsuarioActual
     {
-        public long? Id => null;
+        public long? Id { get; set; }
     }
 }
