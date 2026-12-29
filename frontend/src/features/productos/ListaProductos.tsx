@@ -1,6 +1,6 @@
 import { Plus, SlidersHorizontal, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { Aviso } from '../../components/ui/Aviso.tsx'
 import { Boton, clasesBoton } from '../../components/ui/Boton.tsx'
 import { Buscador } from '../../components/ui/Buscador.tsx'
@@ -15,7 +15,7 @@ import { rangoDePrecios } from '../../lib/dinero.ts'
 import { useBusquedaRetardada } from '../../lib/useBusquedaRetardada.ts'
 import { OPCIONES_ESTADO } from '../../lib/useConsultaEnUrl.ts'
 import { apiCategorias, apiMarcas } from '../catalogo/api.ts'
-import { RUTA_NUEVO_PRODUCTO } from '../catalogo/SeccionCatalogo.tsx'
+import { RUTA_NUEVO_PRODUCTO, rutaDetalleProducto } from '../catalogo/SeccionCatalogo.tsx'
 import type { ElementoCatalogo } from '../catalogo/tipos.ts'
 import { usePerfil, tieneAlguno } from '../sesion/perfil.ts'
 import { Permisos } from '../sesion/permisos.ts'
@@ -23,6 +23,7 @@ import { BotonesAccionProducto, ConfirmarAccionProducto, useAccionesProducto } f
 import { useProductos } from './api.ts'
 import { FILTROS_SIN_ELEGIR, filtrosElegidos, OPCIONES_PUBLICACION } from './consulta.ts'
 import { MiniaturaProducto } from './MiniaturaProducto.tsx'
+import { estadoDesdeLista } from './rutaDetalle.ts'
 import { GENEROS, textoGenero, type ConsultaProductos, type Genero, type ProductoResumen } from './tipos.ts'
 import { useConsultaProductos } from './useConsultaProductos.ts'
 
@@ -206,6 +207,7 @@ function idElegido(valor: string): number | null {
 
 /** Una fila; children son las celdas extra (las acciones, solo para quien gestiona). */
 function FilaProducto({ producto, children }: { producto: ProductoResumen; children?: ReactNode }) {
+  const { search } = useLocation()
   const precio = rangoDePrecios(producto.precioMinimo, producto.precioMaximo)
   return (
     <tr>
@@ -213,7 +215,13 @@ function FilaProducto({ producto, children }: { producto: ProductoResumen; child
         <div className="flex items-center gap-3">
           <MiniaturaProducto url={producto.miniaturaUrl} />
           <div className="min-w-0">
-            <div className="font-semibold">{producto.nombre}</div>
+            <Link
+              to={rutaDetalleProducto(producto.id)}
+              state={estadoDesdeLista(search)}
+              className="font-semibold text-tinta underline-offset-4 hover:text-cafe hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dorado"
+            >
+              {producto.nombre}
+            </Link>
             <div className="font-mono text-[13px] tracking-wide text-gris">{producto.codigo}</div>
           </div>
         </div>
