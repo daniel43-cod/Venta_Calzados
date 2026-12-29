@@ -38,8 +38,83 @@ export type ProductoResumen = {
   miniaturaUrl: string | null
 }
 
-/** Lo que se usa de la respuesta al crear; el detalle completo llega en el paso 7. */
+/** Lo que se usa de la respuesta al crear (la API devuelve el detalle completo). */
 export type ProductoCreado = { id: number; nombre: string; codigo: string }
+
+/** De dónde salió el código de barras de una variante (Zapateria.Domain/Catalogo/OrigenCodigoBarras.cs). */
+export type OrigenCodigoBarras = 'fabricante' | 'manual' | 'generado'
+
+export type MedidasVariante = {
+  largoPlantillaCm: number | null
+  altoCm: number | null
+  anchoCm: number | null
+  descripcion: string | null
+}
+
+/** Una talla del producto (Application/Catalogo/Productos/Modelos.cs, VarianteDetalle). */
+export type VarianteDetalle = {
+  id: number
+  talla: { id: number; numero: number }
+  sku: string
+  codigoBarras: string | null
+  origenCodigoBarras: OrigenCodigoBarras | null
+  precio: number
+  existenciaMinima: number
+  medidas: MedidasVariante
+  activo: boolean
+}
+
+/** Foto activa, con URLs firmadas que vencen: no se guardan, se piden de nuevo con el detalle. */
+export type ImagenDetalle = { id: number; orden: number; esPrincipal: boolean; miniaturaUrl: string; grandeUrl: string }
+
+/** El producto completo. Toda operación de edición de la API lo devuelve actualizado. */
+export type ProductoDetalle = {
+  id: number
+  nombre: string
+  codigo: string
+  marca: Referencia
+  categoria: Referencia
+  genero: Genero
+  descripcion: string | null
+  precioBase: number
+  pesoLb: number | null
+  publicado: boolean
+  publicadoEn: string | null
+  activo: boolean
+  imagenes: ImagenDetalle[]
+  variantes: VarianteDetalle[]
+}
+
+/** PUT /productos/{id}: los datos generales (SolicitudProducto). */
+export type SolicitudProducto = {
+  nombre: string
+  codigo: string
+  marcaId: number
+  categoriaId: number
+  genero: Genero
+  descripcion: string | null
+  precioBase: number
+  pesoLb: number | null
+}
+
+/** PUT /productos/{id}/variantes/{varianteId} (SolicitudVariante). */
+export type SolicitudVariante = {
+  sku: string
+  codigoBarras: string | null
+  origenCodigoBarras: OrigenCodigoBarras | null
+  precio: number
+  existenciaMinima: number
+  largoPlantillaCm: number | null
+  altoCm: number | null
+  anchoCm: number | null
+  descripcionMedidas: string | null
+}
+
+/** POST /productos/{id}/variantes: sin precio, cada talla nueva toma el precio base. */
+export type SolicitudAgregarVariantes = { tallaIds: number[]; precio: number | null; existenciaMinima: number }
+
+/** PUT /productos/{id}/variantes/precio: el mismo precio para varias tallas. */
+export type SolicitudPrecioVariantes = { varianteIds: number[]; precio: number }
 
 /** Filtro de publicación; "todos" no envía el filtro. */
 export type FiltroPublicacion = 'publicados' | 'no_publicados' | 'todos'

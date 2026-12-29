@@ -53,3 +53,12 @@ export const TIPOS_IMAGEN_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp']
 export const CODIGO_BARRAS_LONGITUD_MINIMA = 8
 export const CODIGO_BARRAS_LONGITUD_MAXIMA = 14
 export const LONGITUD_EAN13 = 13
+/** Fotos activas que puede tener un producto (GestionImagenesProducto.ImagenesActivasMaximas). */
+export const IMAGENES_POR_PRODUCTO_MAXIMAS = 10
+
+// Variantes (Zapateria.Domain/Catalogo/Sku.cs y Medidas.cs)
+export const SKU_LONGITUD_MAXIMA = 30
+/** Igual que Sku.PatronSql: letras, números, punto o guion, en mayúsculas y sin espacios. */
+export const PATRON_SKU = /^[A-Z0-9.-]{1,30}$/
+export const MEDIDA_MAXIMA_CM = 100
+export const MEDIDAS_DESCRIPCION_LONGITUD_MAXIMA = 200

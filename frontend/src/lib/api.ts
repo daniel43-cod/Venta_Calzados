@@ -37,7 +37,7 @@ const esquemaProblema = z.object({
   errors: z.record(z.string(), z.array(z.string())).optional(),
 })
 
-type Metodo = 'GET' | 'POST' | 'PUT'
+type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE'
 
 export type OpcionesApi = {
   metodo?: Metodo
