@@ -131,6 +131,7 @@ Cada módulo lista sus historias de usuario principales; las de fase 2 van marca
 
 * No hay un registro previo del inventario. El calzado que ya está en la tienda se registra como la primera compra; no hay importación con plantilla ni conteo inicial (decidido en la Entrega 2).
 * El costo de compra se registra con IVA incluido, tal como se pagó al proveedor (decidido en la Entrega 2).
+* Un ajuste es de una talla a la vez, con motivo obligatorio en texto libre. Tiene dos formas: sacar o agregar pares, o escribir cuántos se contaron (el sistema calcula la diferencia; si coincide, no hay nada que ajustar). Lo que entra por ajuste va al costo promedio y no lo cambia; una talla que nunca entró por compra no recibe pares por ajuste: se registran como compra (decidido en la Entrega 2).
 
 ### Precios e impuestos
 

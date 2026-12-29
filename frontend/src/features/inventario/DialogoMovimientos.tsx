@@ -1,5 +1,7 @@
+import { SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { Aviso } from '../../components/ui/Aviso.tsx'
+import { Boton } from '../../components/ui/Boton.tsx'
 import { Cargando } from '../../components/ui/Cargando.tsx'
 import { Dialogo } from '../../components/ui/Dialogo.tsx'
 import { Paginacion } from '../../components/ui/Paginacion.tsx'
@@ -7,26 +9,61 @@ import { ListadoVacio, Tabla } from '../../components/ui/Tabla.tsx'
 import { mensajeDeError } from '../../lib/api.ts'
 import { quetzales } from '../../lib/dinero.ts'
 import { fechaHora } from '../../lib/fechas.ts'
+import { tieneAlguno, usePerfil } from '../sesion/perfil.ts'
+import { Permisos } from '../sesion/permisos.ts'
 import { useMovimientos } from './api.ts'
 import { cantidadConSigno, TEXTO_TIPO_MOVIMIENTO, textoExistencia } from './existencia.ts'
+import { FormularioAjuste } from './FormularioAjuste.tsx'
 import type { ExistenciaTalla, MovimientoResumen } from './tipos.ts'
 
-/** La talla cuyo historial se muestra, con el nombre de su producto para el título. */
+/**
+ * La talla cuyo historial se muestra, con el nombre de su producto para el título. Quien abre el diálogo le pasa la
+ * existencia más reciente que tenga (tras un ajuste cambia), o la que tenía al abrirlo.
+ */
 export type HistorialAbierto = { producto: string; existencia: ExistenciaTalla }
 
 type Props = { historial: HistorialAbierto | null; alCerrar: () => void }
 
-/** Historial de movimientos de una talla: solo se mira; la existencia cambia con compras, ajustes y ventas. */
+/**
+ * Historial de movimientos de una talla. Con inventario.ajustar, desde aquí también se ajusta: el diálogo cambia al
+ * formulario y, al guardar, vuelve al historial ya actualizado.
+ */
 export function DialogoMovimientos({ historial, alCerrar }: Props) {
+  const [ajustando, setAjustando] = useState(false)
+  const puedeAjustar = tieneAlguno(usePerfil(), [Permisos.InventarioAjustar])
+  const cerrar = () => {
+    setAjustando(false)
+    alCerrar()
+  }
+  const nombre = historial ? `${historial.producto} · talla ${historial.existencia.talla}` : ''
+
   return (
     <Dialogo
       abierto={historial !== null}
-      alCerrar={alCerrar}
+      alCerrar={cerrar}
       ancho="amplio"
-      titulo={historial ? `${historial.producto} · talla ${historial.existencia.talla}` : ''}
+      titulo={ajustando ? `Ajustar ${nombre}` : nombre}
       descripcion={historial && <Descripcion existencia={historial.existencia} />}
     >
-      {historial && <Movimientos varianteId={historial.existencia.varianteId} />}
+      {historial &&
+        (ajustando ? (
+          <FormularioAjuste existencia={historial.existencia} alTerminar={() => setAjustando(false)} alCancelar={() => setAjustando(false)} />
+        ) : (
+          <div className="flex flex-col gap-4">
+            {puedeAjustar && (
+              <Boton
+                variante="secundario"
+                className="self-end"
+                icono={<SlidersHorizontal aria-hidden="true" className="size-4.5" />}
+                requiereConexion
+                onClick={() => setAjustando(true)}
+              >
+                Ajustar existencia
+              </Boton>
+            )}
+            <Movimientos varianteId={historial.existencia.varianteId} />
+          </div>
+        ))}
     </Dialogo>
   )
 }

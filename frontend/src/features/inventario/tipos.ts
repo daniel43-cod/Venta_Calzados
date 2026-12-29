@@ -43,3 +43,11 @@ export type MovimientoResumen = {
 export type FiltroExistencia = 'todos' | 'bajoMinimo' | 'agotado'
 
 export type ConsultaInventario = { pagina: number; busqueda: string; filtro: FiltroExistencia }
+
+/** Domain/Inventario/TipoAjuste.cs: en conteo, la cantidad son los pares contados. */
+export type TipoAjuste = 'entrada' | 'salida' | 'conteo'
+
+export type SolicitudAjuste = { tipo: TipoAjuste; cantidad: number; motivo: string }
+
+/** Cómo quedó la talla: pares después y cuántos entraron (+) o salieron (−). */
+export type AjusteRegistrado = { existenciaDespues: number; diferencia: number }

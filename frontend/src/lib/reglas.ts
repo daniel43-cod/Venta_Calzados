@@ -62,3 +62,9 @@ export const SKU_LONGITUD_MAXIMA = 30
 export const PATRON_SKU = /^[A-Z0-9.-]{1,30}$/
 export const MEDIDA_MAXIMA_CM = 100
 export const MEDIDAS_DESCRIPCION_LONGITUD_MAXIMA = 200
+
+// Inventario (Zapateria.Domain/Inventario)
+/** Existencia.CantidadMaximaPorAjuste. */
+export const AJUSTE_CANTIDAD_MAXIMA = 9_999
+/** MovimientoInventario.MotivoLongitudMaxima. */
+export const MOTIVO_LONGITUD_MAXIMA = 250

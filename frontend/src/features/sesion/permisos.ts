@@ -8,6 +8,7 @@ export const Permisos = {
   ProductosVer: 'productos.ver',
   ProductosGestionar: 'productos.gestionar',
   InventarioVer: 'inventario.ver',
+  InventarioAjustar: 'inventario.ajustar',
   InventarioVerCostos: 'inventario.ver_costos',
 } as const
 

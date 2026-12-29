@@ -113,7 +113,12 @@ export function TallasProducto({ producto, puedeGestionar }: Props) {
         )}
       </div>
 
-      {inventario.visible && <DialogoMovimientos historial={historial} alCerrar={() => setHistorial(null)} />}
+      {inventario.visible && (
+        <DialogoMovimientos
+          historial={historial && { ...historial, existencia: inventario.de(historial.existencia.varianteId) ?? historial.existencia }}
+          alCerrar={() => setHistorial(null)}
+        />
+      )}
       {puedeGestionar && (
         <>
           <DialogoTalla productoId={producto.id} variante={editando} alCerrar={() => setEditando(null)} />

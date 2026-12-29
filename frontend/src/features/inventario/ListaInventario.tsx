@@ -38,7 +38,9 @@ export function ListaInventario() {
   const { consulta, cambiar } = useConsultaInventario()
   const [texto, setTexto] = useBusquedaRetardada(consulta.busqueda, (busqueda) => cambiar({ busqueda }))
   const inventario = useInventario(consulta)
-  const enlazarProductos = tieneAlguno(usePerfil(), [Permisos.ProductosVer, Permisos.ProductosGestionar])
+  const perfil = usePerfil()
+  const enlazarProductos = tieneAlguno(perfil, [Permisos.ProductosVer, Permisos.ProductosGestionar])
+  const puedeAjustar = tieneAlguno(perfil, [Permisos.InventarioAjustar])
   const [historial, setHistorial] = useState<HistorialAbierto | null>(null)
   const conFiltros = consulta.busqueda !== '' || consulta.filtro !== 'todos'
 
@@ -50,7 +52,7 @@ export function ListaInventario() {
           <Buscador valor={texto} alCambiar={setTexto} etiqueta="Buscar en el inventario" placeholder="Buscar por nombre, código, SKU o código de barras" />
           <Segmentado etiqueta="Existencia" opciones={OPCIONES_FILTRO} valor={consulta.filtro} alCambiar={(filtro) => cambiar({ filtro })} />
         </div>
-        <Leyenda />
+        <Leyenda puedeAjustar={puedeAjustar} />
 
         <TarjetaListado>
           {inventario.isPending ? (
@@ -84,9 +86,16 @@ export function ListaInventario() {
           )}
         </TarjetaListado>
       </div>
-      <DialogoMovimientos historial={historial} alCerrar={() => setHistorial(null)} />
+      <DialogoMovimientos historial={conExistenciaActual(historial, inventario.data?.elementos)} alCerrar={() => setHistorial(null)} />
     </>
   )
+}
+
+/** Tras un ajuste la lista se vuelve a pedir: el diálogo muestra la talla actualizada (si sigue en la página). */
+function conExistenciaActual(historial: HistorialAbierto | null, productos: ExistenciasProducto[] = []): HistorialAbierto | null {
+  if (!historial) return null
+  const actual = productos.flatMap((p) => p.tallas).find((t) => t.varianteId === historial.existencia.varianteId)
+  return actual ? { ...historial, existencia: actual } : historial
 }
 
 /** Consulta en la dirección: sobrevive a una recarga y el botón Atrás funciona. Cambiar un filtro vuelve a la página 1. */
@@ -99,14 +108,14 @@ function useConsultaInventario() {
 }
 
 /** Qué significa cada color; el estado también se nombra en cada ficha (no depende solo del color). */
-function Leyenda() {
+function Leyenda({ puedeAjustar }: { puedeAjustar: boolean }) {
   return (
     <p className="flex flex-wrap items-center gap-2 text-[13px] text-gris">
       <span>Cada ficha es una talla con sus pares:</span>
       <Pastilla tono="exito">Con pares</Pastilla>
       <Pastilla tono="alerta">Bajo mínimo</Pastilla>
       <Pastilla tono="peligro">Agotado</Pastilla>
-      <span>Tócala para ver su historial.</span>
+      <span>{puedeAjustar ? 'Tócala para ver su historial o ajustarla.' : 'Tócala para ver su historial.'}</span>
     </p>
   )
 }
