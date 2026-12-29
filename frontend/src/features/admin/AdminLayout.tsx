@@ -1,6 +1,7 @@
 import { LogOut, Menu as IconoMenu, X } from 'lucide-react'
 import { useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { LimiteDeErrores } from '../../components/LimiteDeErrores.tsx'
 import { tieneAlguno, usePerfil } from '../sesion/perfil.ts'
 import { RUTA_INICIO_SESION } from '../sesion/RutaProtegida.tsx'
 import { cerrarSesion } from '../sesion/servicioSesion.ts'
@@ -76,6 +77,7 @@ export function AdminLayout() {
   const perfil = usePerfil()
   const [menuAbierto, setMenuAbierto] = useState(false)
   const cerrarMenu = () => setMenuAbierto(false)
+  const { pathname } = useLocation()
 
   return (
     <div className="flex min-h-screen">
@@ -135,7 +137,10 @@ export function AdminLayout() {
         </header>
         <main id="contenido" className="min-w-0 flex-1 px-5 py-6 lg:px-7">
           <AvisoSinConexion />
-          <Outlet />
+          {/* Si una sección no carga, el menú sigue funcionando y al ir a otra se vuelve a intentar. */}
+          <LimiteDeErrores ruta={pathname}>
+            <Outlet />
+          </LimiteDeErrores>
         </main>
       </div>
       <Notificaciones />

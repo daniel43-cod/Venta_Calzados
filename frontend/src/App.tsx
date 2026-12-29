@@ -1,5 +1,6 @@
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { lazy, Suspense, type ReactNode } from 'react'
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router'
+import { LimiteDeErrores } from './components/LimiteDeErrores.tsx'
 import { Cargando } from './components/ui/Cargando.tsx'
 import { Permisos } from './features/sesion/permisos.ts'
 import { RequierePermiso } from './features/sesion/RequierePermiso.tsx'
@@ -26,45 +27,57 @@ const NuevoProducto = lazy(() => import('./features/productos/NuevoProducto.tsx'
 export function App() {
   return (
     <BrowserRouter>
-      <Suspense fallback={<Cargando pantallaCompleta />}>
-        <Routes>
-          <Route path="/" element={<TiendaInicio />} />
-          <Route path="/admin/iniciar-sesion" element={<PaginaInicioSesion />} />
-          <Route path="/admin" element={<RutaProtegida />}>
-            <Route element={<AdminLayout />}>
-              <Route index element={<InicioPanel />} />
-              <Route path="mi-cuenta" element={<MiCuenta />} />
-              <Route element={<RequierePermiso permisos={[Permisos.ProductosGestionar]} />}>
-                <Route path="productos/nuevo" element={<NuevoProducto />} />
-              </Route>
-              <Route element={<RequierePermiso permisos={[Permisos.ProductosVer, Permisos.ProductosGestionar]} />}>
-                <Route path="productos" element={<SeccionCatalogo />}>
-                  <Route index element={<ListaProductos />} />
-                  <Route path="marcas" element={<ListaMarcas />} />
-                  <Route path="categorias" element={<ListaCategorias />} />
-                  <Route path="tallas" element={<ListaTallas />} />
+      <LimiteGeneral>
+        <Suspense fallback={<Cargando pantallaCompleta />}>
+          <Routes>
+            <Route path="/" element={<TiendaInicio />} />
+            <Route path="/admin/iniciar-sesion" element={<PaginaInicioSesion />} />
+            <Route path="/admin" element={<RutaProtegida />}>
+              <Route element={<AdminLayout />}>
+                <Route index element={<InicioPanel />} />
+                <Route path="mi-cuenta" element={<MiCuenta />} />
+                <Route element={<RequierePermiso permisos={[Permisos.ProductosGestionar]} />}>
+                  <Route path="productos/nuevo" element={<NuevoProducto />} />
                 </Route>
-              </Route>
-              <Route element={<RequierePermiso permisos={[Permisos.UsuariosGestionar, Permisos.RolesGestionar]} />}>
-                <Route path="usuarios" element={<SeccionUsuarios />}>
-                  <Route element={<RequierePermiso permisos={[Permisos.RolesGestionar]} />}>
-                    <Route path="roles" element={<ListaRoles />} />
+                <Route element={<RequierePermiso permisos={[Permisos.ProductosVer, Permisos.ProductosGestionar]} />}>
+                  <Route path="productos" element={<SeccionCatalogo />}>
+                    <Route index element={<ListaProductos />} />
+                    <Route path="marcas" element={<ListaMarcas />} />
+                    <Route path="categorias" element={<ListaCategorias />} />
+                    <Route path="tallas" element={<ListaTallas />} />
                   </Route>
-                  <Route
-                    index
-                    element={
-                      <InicioSeccionUsuarios>
-                        <ListaUsuarios />
-                      </InicioSeccionUsuarios>
-                    }
-                  />
                 </Route>
+                <Route element={<RequierePermiso permisos={[Permisos.UsuariosGestionar, Permisos.RolesGestionar]} />}>
+                  <Route path="usuarios" element={<SeccionUsuarios />}>
+                    <Route element={<RequierePermiso permisos={[Permisos.RolesGestionar]} />}>
+                      <Route path="roles" element={<ListaRoles />} />
+                    </Route>
+                    <Route
+                      index
+                      element={
+                        <InicioSeccionUsuarios>
+                          <ListaUsuarios />
+                        </InicioSeccionUsuarios>
+                      }
+                    />
+                  </Route>
+                </Route>
+                <Route path="*" element={<NoEncontrada />} />
               </Route>
-              <Route path="*" element={<NoEncontrada />} />
             </Route>
-          </Route>
-        </Routes>
-      </Suspense>
+          </Routes>
+        </Suspense>
+      </LimiteGeneral>
     </BrowserRouter>
+  )
+}
+
+/** Por si no carga el panel, el inicio de sesión o la tienda: el aviso ocupa toda la pantalla. */
+function LimiteGeneral({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
+  return (
+    <LimiteDeErrores ruta={pathname} pantallaCompleta>
+      {children}
+    </LimiteDeErrores>
   )
 }
