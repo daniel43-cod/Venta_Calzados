@@ -17,7 +17,7 @@ El sistema tiene 13 secciones en el panel administrativo y 7 en la tienda públi
 | Usuarios | Usuarios · Roles | Crear, editar, activar o desactivar usuarios y restablecer contraseñas; crear roles, activarlos o desactivarlos y marcar sus permisos | usuarios.gestionar, roles.gestionar | 1 |
 | Mi cuenta |  | Ver datos y cambiar la propia contraseña | Cualquier usuario | 1 |
 | Productos | Productos · Marcas · Categorías · Tallas | Lista con filtros, publicar o despublicar; al abrir un producto se ve su detalle en la misma sección: datos generales, imágenes, variantes por talla con medidas, códigos de barras y etiquetas | productos.ver, productos.gestionar | 1 |
-| Inventario |  | Existencias por variante, alertas de mínimo, historial de movimientos, ajustes, importar inventario inicial | inventario.ver, inventario.ajustar | 1 |
+| Inventario |  | Existencias por variante, alertas de mínimo, historial de movimientos, ajustes | inventario.ver, inventario.ajustar | 1 |
 | Compras | Compras · Proveedores | Nueva compra con escaneo o búsqueda, confirmar, anular; crear y editar proveedores | compras.gestionar | 1 |
 | Punto de venta |  | Escanear o buscar, carrito, NIT o CF, cobrar en efectivo, comprobante | ventas.crear | 1 |
 | Ventas |  | Lista, detalle, anular, registrar devolución con motivo | ventas.ver, ventas.anular | 1 |
@@ -106,7 +106,7 @@ Con un solo desarrollador a 30 horas por semana, el proyecto toma unas 23 semana
 | --- | --- | --- | --- | --- |
 | 0 | Base del proyecto | Repositorio, solución .NET en 4 proyectos, PWA con Vite, Docker, GitHub Actions, inicio de sesión, usuarios, roles y permisos | 2 | 1 |
 | 1 | Catálogo | Marcas, categorías, tallas, productos, variantes con medidas, imágenes en S3, códigos de barras y etiquetas | 2 | 1 |
-| 2 | Inventario y compras | Existencias, movimientos, ajustes con permiso, alertas de mínimo, proveedores, compras con costo promedio, importación del inventario inicial | 2 | 1 |
+| 2 | Inventario y compras | Existencias, movimientos, ajustes con permiso, alertas de mínimo, proveedores, compras con costo promedio (lo que ya está en la tienda entra como la primera compra) | 2 | 1 |
 | 3 | Punto de venta | Venta en efectivo, CF o NIT, precio mínimo, comprobante, anulaciones, devoluciones con motivo y plazo de 24 horas, fila de más vendidos para agregar con un clic, botones de billetes rápidos (Exacto, Q800, Q900, Q1000) | 2 | 1 |
 | 4 | Salida a producción | Pantalla de inicio, reportes, modo sin conexión de solo lectura, VPS en AWS, respaldos a S3, carga del inventario real y capacitación | 1.5 | 1 |
 | 5 | Tienda pública | Catálogo, filtros, página de producto, carrito, cuentas de cliente, Google, compra como invitado | 2.5 | 2 |

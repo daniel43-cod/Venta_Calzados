@@ -92,7 +92,7 @@ Cada módulo lista sus historias de usuario principales; las de fase 2 van marca
 
 1. Como administrador, quiero registrar proveedores con nombre obligatorio; NIT, teléfono, correo y dirección son opcionales.
 2. Como bodeguero, quiero registrar una compra con su detalle (variante, cantidad, costo unitario), que sume al inventario al confirmarla.
-3. Como administrador, quiero anular una compra mal registrada, revirtiendo su efecto en el inventario.
+3. Como administrador, quiero anular una compra mal registrada, revirtiendo su efecto en el inventario. Si algún par de esa compra ya se vendió y no alcanza la existencia, el sistema no permite anularla y dice qué tallas faltan; la diferencia se corrige con un ajuste.
 
 ### Ventas en tienda
 
@@ -128,7 +128,8 @@ Cada módulo lista sus historias de usuario principales; las de fase 2 van marca
 - No se puede vender una variante sin existencia.
 - El costo de cada compra queda guardado para calcular la ganancia por venta.
 
-* Al arrancar el sistema se hace una carga inicial: se cuenta físicamente todo el calzado y se registra como un movimiento “Inventario inicial” con cantidad y costo por variante. La tienda ya tiene una lista de inventario: se importa con una plantilla y luego se verifica con un conteo físico.
+* No hay un registro previo del inventario. El calzado que ya está en la tienda se registra como la primera compra; no hay importación con plantilla ni conteo inicial (decidido en la Entrega 2).
+* El costo de compra se registra con IVA incluido, tal como se pagó al proveedor (decidido en la Entrega 2).
 
 ### Precios e impuestos
 
@@ -242,4 +243,4 @@ Los detalles de arquitectura (capas del backend, estructura del frontend, diagra
 - [ ] Confirmar con Forza (tel. 1753) las tarifas reales con una cuenta empresarial; las publicadas son mínimas y pueden mejorar por volumen.
 - [ ] Pedir a Cargo Expreso su tabla de tarifas, comisión por cobro contra entrega y tiempo de depósito; no las publica en su sitio.
 - [ ] Confirmar con Forza qué zona aplica a cada destino saliendo desde Purulhá, Baja Verapaz, y si Purulhá cae en su lista de destinos especiales.
-- [ ] ¿En qué formato está la lista de inventario actual? Hay que adaptarla a la plantilla de importación.
+- [x] ¿En qué formato está la lista de inventario actual? No hay ninguna: lo que ya está en la tienda entra como la primera compra (decidido).
