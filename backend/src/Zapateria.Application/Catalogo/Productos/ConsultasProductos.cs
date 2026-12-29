@@ -33,10 +33,6 @@ public sealed class ListarProductos(IZapateriaDbContext db, ImagenesProducto ima
             f.Publicado, f.Activo, f.ClaveImagen is null ? null : imagenes.Url(f.ClaveImagen, TamanoImagen.Miniatura)));
     }
 
-    /// <summary>
-    /// El nombre se busca sin distinguir mayúsculas (índice trigram sobre lower(nombre)); código y SKU se guardan
-    /// en mayúsculas; el código de barras se compara exacto porque llega completo del escáner.
-    /// </summary>
     private IQueryable<Producto> Filtrar(ConsultaProductos consulta)
     {
         var productos = db.Productos.AsNoTracking();
@@ -65,17 +61,7 @@ public sealed class ListarProductos(IZapateriaDbContext db, ImagenesProducto ima
             productos = productos.Where(p => p.Activo == activo);
         }
 
-        if (Paginacion.NormalizarBusqueda(consulta.Busqueda) is { } texto)
-        {
-            var minusculas = texto.ToLowerInvariant();
-            var mayusculas = texto.ToUpperInvariant();
-            productos = productos.Where(p =>
-                p.Nombre.ToLower().Contains(minusculas)
-                || p.Codigo.Contains(mayusculas)
-                || p.Variantes.Any(v => v.Sku.Contains(mayusculas) || v.CodigoBarras == texto));
-        }
-
-        return productos;
+        return productos.Buscar(consulta.Busqueda);
     }
 
     private sealed record Fila(

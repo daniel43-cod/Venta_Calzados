@@ -33,6 +33,7 @@ public static class Permisos
 
     public const string InventarioVer = "inventario.ver";
     public const string InventarioAjustar = "inventario.ajustar";
+    public const string InventarioVerCostos = "inventario.ver_costos";
 
     public const string ComprasGestionar = "compras.gestionar";
 
@@ -56,6 +57,7 @@ public static class Permisos
         new(ProductosGestionar, ModulosPermiso.Catalogo, "Crear, editar y publicar productos, y fijar precios"),
         new(InventarioVer, ModulosPermiso.Inventario, "Ver existencias y movimientos de inventario"),
         new(InventarioAjustar, ModulosPermiso.Inventario, "Registrar ajustes de inventario (conteos y mermas)"),
+        new(InventarioVerCostos, ModulosPermiso.Inventario, "Ver el costo promedio de cada talla y el costo de cada movimiento"),
         new(ComprasGestionar, ModulosPermiso.Compras, "Registrar compras a proveedores y gestionar proveedores"),
         new(VentasCrear, ModulosPermiso.Ventas, "Registrar ventas en el punto de venta"),
         new(VentasVer, ModulosPermiso.Ventas, "Ver ventas y su detalle"),

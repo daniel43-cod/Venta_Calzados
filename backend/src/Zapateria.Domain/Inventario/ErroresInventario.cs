@@ -13,4 +13,6 @@ public static class ErroresInventario
 
     public static readonly Error VarianteNoEncontrada = Error.NoEncontrado(
         "inventario.variante_no_encontrada", "Alguna de las tallas no existe.");
+
+    public static readonly Error TallaNoEncontrada = Error.NoEncontrado("inventario.talla_no_encontrada", "Esa talla no existe.");
 }
