@@ -22,11 +22,20 @@ Las reglas de trabajo y los estándares de ingeniería están en [CLAUDE.md](CLA
 
 ## Primera vez: preparar el entorno
 
-### 1. Base de datos
+### 1. Base de datos y almacén de fotos
 
-PostgreSQL corre en Docker, en el puerto **5433** y solo accesible desde tu PC
-(el 5432 suele estar ocupado por un PostgreSQL instalado en Windows). Los datos se guardan en un volumen de Docker
-y no se pierden al apagar el contenedor.
+Docker levanta dos servicios, ambos solo accesibles desde tu PC. Sus datos se guardan en volúmenes de Docker
+y no se pierden al apagar los contenedores.
+
+| Servicio | Puerto | Para qué |
+| --- | --- | --- |
+| PostgreSQL 17 | 5433 | Base de datos (el 5432 suele estar ocupado por un PostgreSQL instalado en Windows) |
+| RustFS | 9000 (S3) y 9001 (consola web) | Fotos de productos. Es compatible con S3, así que el código es el mismo que con Amazon S3 en producción |
+
+RustFS reemplaza a MinIO, que dejó de publicar imágenes de Docker. Las credenciales locales de ambos están en
+`docker-compose.dev.yml` y `appsettings.Development.json`: solo sirven en tu PC. El bucket `zapateria-dev` se crea
+solo la primera vez que arranca la API. Para ver las fotos subidas, abre la consola en http://localhost:9001
+(usuario `zapateria`, contraseña `zapateria_dev_rustfs`).
 
 ```bash
 docker compose -f docker-compose.dev.yml up -d
@@ -87,12 +96,12 @@ npm run dev
 ```
 
 El frontend redirige `/api` al backend, así que en desarrollo no hace falta configurar CORS.
-Recuerda tener Docker Desktop encendido: sin la base de datos la API no arranca.
+Recuerda tener Docker Desktop encendido: sin la base de datos y el almacén de fotos la API no arranca.
 
 ## Pruebas y revisiones
 
 ```bash
-# Backend: pruebas unitarias y de integración (las de integración levantan PostgreSQL con Testcontainers: necesitan Docker)
+# Backend: pruebas unitarias y de integración (las de integración levantan PostgreSQL y RustFS con Testcontainers: necesitan Docker)
 cd backend
 dotnet build Zapateria.slnx
 dotnet test --solution Zapateria.slnx
@@ -134,7 +143,7 @@ backend/
   Zapateria.slnx
   src/Zapateria.Domain          Entidades y reglas de negocio puras
   src/Zapateria.Application     Casos de uso, validaciones, interfaces
-  src/Zapateria.Infrastructure  EF Core, PostgreSQL, migraciones, seguridad (hash, JWT)
+  src/Zapateria.Infrastructure  EF Core, PostgreSQL, migraciones, seguridad (hash, JWT), fotos (S3, SkiaSharp)
   src/Zapateria.Api             Controladores, autenticación, permisos, comandos de servidor
   tests/Zapateria.Tests         Pruebas unitarias y de integración
 frontend/

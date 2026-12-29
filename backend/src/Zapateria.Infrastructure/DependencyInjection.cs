@@ -1,9 +1,13 @@
+using Amazon.S3;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Zapateria.Application.Abstracciones;
 using Zapateria.Application.Usuarios;
 using Zapateria.Application.Usuarios.Autenticacion;
+using Zapateria.Infrastructure.Almacenamiento;
+using Zapateria.Infrastructure.Imagenes;
 using Zapateria.Infrastructure.Persistence;
 using Zapateria.Infrastructure.Seguridad;
 
@@ -26,6 +30,7 @@ public static class DependencyInjection
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(proveedor.GetRequiredService<AuditoriaInterceptor>()));
         services.AddScoped<IZapateriaDbContext>(proveedor => proveedor.GetRequiredService<ZapateriaDbContext>());
+        services.AddScoped<ICorrelativoCodigosBarras, CorrelativoCodigosBarras>();
 
         services.AddSingleton<IHasherContrasenas, HasherContrasenas>();
         services.AddSingleton<IGeneradorTokens, GeneradorTokens>();
@@ -36,6 +41,22 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        AgregarAlmacenamiento(services, configuration);
+
         return services;
+    }
+
+    /// <summary>Fotos en S3 (RustFS en desarrollo) y su procesamiento con SkiaSharp.</summary>
+    private static void AgregarAlmacenamiento(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<OpcionesAlmacenamiento>()
+            .Bind(configuration.GetSection(OpcionesAlmacenamiento.Seccion))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        // Un solo cliente para toda la aplicación: es seguro entre hilos y reutiliza conexiones.
+        services.AddSingleton<IAmazonS3>(proveedor => ClienteS3.Crear(proveedor.GetRequiredService<IOptions<OpcionesAlmacenamiento>>().Value));
+        services.AddSingleton<IAlmacenamientoArchivos, AlmacenamientoS3>();
+        services.AddSingleton<IProcesadorImagenes, ProcesadorImagenesSkia>();
     }
 }

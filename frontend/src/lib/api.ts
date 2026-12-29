@@ -37,10 +37,11 @@ const esquemaProblema = z.object({
   errors: z.record(z.string(), z.array(z.string())).optional(),
 })
 
-type Metodo = 'GET' | 'POST' | 'PUT'
+type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE'
 
 export type OpcionesApi = {
   metodo?: Metodo
+  /** JSON, o FormData para subir archivos (multipart). */
   cuerpo?: unknown
   senal?: AbortSignal
   /** Para las llamadas de sesión: un 401 no dispara otra renovación. */
@@ -91,7 +92,9 @@ async function enviar(ruta: string, metodo: Metodo, opciones: OpcionesApi): Prom
   if (token) {
     encabezados.Authorization = `Bearer ${token}`
   }
-  if (opciones.cuerpo !== undefined) {
+  const esFormulario = opciones.cuerpo instanceof FormData
+  // Con FormData el navegador pone multipart/form-data con su separador; escribirlo a mano lo rompería.
+  if (opciones.cuerpo !== undefined && !esFormulario) {
     encabezados['Content-Type'] = 'application/json'
   }
 
@@ -99,7 +102,7 @@ async function enviar(ruta: string, metodo: Metodo, opciones: OpcionesApi): Prom
     return await fetch(`/api${ruta}`, {
       method: metodo,
       headers: encabezados,
-      body: opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo),
+      body: cuerpoDeLaPeticion(opciones.cuerpo),
       credentials: 'same-origin',
       signal: opciones.senal,
     })
@@ -109,6 +112,11 @@ async function enviar(ruta: string, metodo: Metodo, opciones: OpcionesApi): Prom
     }
     throw new ErrorApi(0, 'No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.', CODIGO_ERROR_DE_RED)
   }
+}
+
+function cuerpoDeLaPeticion(cuerpo: unknown): BodyInit | undefined {
+  if (cuerpo === undefined) return undefined
+  return cuerpo instanceof FormData ? cuerpo : JSON.stringify(cuerpo)
 }
 
 async function leerError(respuesta: Response): Promise<ErrorApi> {

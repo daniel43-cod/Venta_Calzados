@@ -109,4 +109,26 @@ describe('api', () => {
 
     await expect(api('/usuarios/1/contrasena', { metodo: 'PUT', cuerpo: {} })).resolves.toBeUndefined()
   })
+
+  it('envía JSON con su tipo de contenido', async () => {
+    fetchFalso.mockResolvedValueOnce(respuesta(200, {}))
+
+    await api('/marcas', { metodo: 'POST', cuerpo: { nombre: 'Nike' } })
+
+    const [, opciones] = fetchFalso.mock.calls[0]!
+    expect(new Headers(opciones?.headers).get('Content-Type')).toBe('application/json')
+    expect(opciones?.body).toBe('{"nombre":"Nike"}')
+  })
+
+  it('un FormData se envía tal cual, sin poner el tipo de contenido (lo pone el navegador con su separador)', async () => {
+    fetchFalso.mockResolvedValueOnce(respuesta(201, { id: 7 }))
+    const formulario = new FormData()
+    formulario.append('nombre', 'Runner')
+
+    await expect(api('/productos', { metodo: 'POST', cuerpo: formulario })).resolves.toEqual({ id: 7 })
+
+    const [, opciones] = fetchFalso.mock.calls[0]!
+    expect(opciones?.body).toBe(formulario)
+    expect(new Headers(opciones?.headers).has('Content-Type')).toBe(false)
+  })
 })

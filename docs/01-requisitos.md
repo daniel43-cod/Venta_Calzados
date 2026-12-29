@@ -6,11 +6,11 @@ Dec 21, 2026 · @daniel
 
 ## Contexto y objetivos
 
-La zapatería Calzados Ceniza, con una sola tienda en Purulhá, Baja Verapaz, no lleva registro del calzado que compra y vende, así que no sabe con certeza qué tiene en existencia ni cuánto vende. El sistema web resuelve eso primero y después abre un canal de venta en línea con envío a todo el país.
+La zapatería Calzados Ceniza, con una sola tienda, no lleva registro del calzado que compra y vende, así que no sabe con certeza qué tiene en existencia ni cuánto vende. El sistema web resuelve eso primero y después abre un canal de venta en línea con envío a todo el país.
 
 Objetivos medibles:
 
-- Saber en todo momento las existencias de cada modelo por talla y color.
+- Saber en todo momento las existencias de cada modelo por talla.
 - Registrar el 100% de las compras a proveedores y de las ventas, en tienda y en línea.
 - Controlar quién hace qué en el sistema mediante usuarios y roles.
 - Vender en línea con envío nacional y pago contra entrega.
@@ -76,10 +76,10 @@ Cada módulo lista sus historias de usuario principales; las de fase 2 van marca
 
 ### Productos
 
-1. Como administrador, quiero registrar un modelo con marca, categoría (por ejemplo deportivo, formal, sandalia), género, descripción y precio base. Cada producto debe tener al menos una imagen para poder guardarse, y cada color puede tener sus propias fotos. Las imágenes se reducen y optimizan al subirlas, y se guardan en Amazon S3, no en la base de datos.
-2. Como administrador, quiero registrar las variantes de cada modelo por talla (sistema US) y color, con medidas opcionales en centímetros (largo de plantilla, alto, ancho) y una descripción de medidas, porque la misma talla varía entre marcas; cada una con su código (SKU) y su código de barras: se escanea el del fabricante cuando lo trae, se ingresa a mano, o el sistema genera uno interno e imprime la etiqueta.
+1. Como administrador, quiero registrar un modelo con marca, categoría (por ejemplo deportivo, formal, sandalia), género, descripción y precio base. Cada producto debe tener al menos una imagen para poder guardarse. No se manejan colores: el mismo modelo en otro color se registra como otro producto, con sus propias fotos. Las imágenes se reducen y optimizan al subirlas, y se guardan en Amazon S3, no en la base de datos.
+2. Como administrador, quiero registrar las variantes de cada modelo por talla, con la talla tal como viene marcada en la caja (un número entero, sin medias tallas; lo exacto se anota en las medidas), con su propio precio (algunas tallas del mismo estilo cuestan más; el precio base del modelo se propone por defecto y puedo asignar un precio a un rango de tallas de una vez), con medidas opcionales en centímetros (largo de plantilla, alto, ancho) y una descripción de medidas, porque la misma talla varía entre marcas; cada una con su código (SKU) y su código de barras: se escanea el del fabricante cuando lo trae, se ingresa a mano, o el sistema genera uno interno e imprime la etiqueta.
 3. Como vendedor, quiero buscar un producto por nombre, código o código de barras.
-4. Como administrador, quiero decidir qué productos se publican en el catálogo en línea. Solo el administrador puede publicar, y se publica el producto completo con todos sus colores y tallas. Todo producto nuevo se crea como no publicado; aparece en la tienda en línea solo cuando lo publico, y puedo despublicarlo cuando quiera. Un producto no publicado se puede vender igual en la tienda física.
+4. Como administrador, quiero decidir qué productos se publican en el catálogo en línea. Solo el administrador puede publicar, y se publica el producto completo con todas sus tallas. Todo producto nuevo se crea como no publicado; aparece en la tienda en línea solo cuando lo publico, y puedo despublicarlo cuando quiera. Un producto no publicado se puede vender igual en la tienda física.
 
 ### Inventario
 
@@ -92,7 +92,7 @@ Cada módulo lista sus historias de usuario principales; las de fase 2 van marca
 
 1. Como administrador, quiero registrar proveedores con nombre obligatorio; NIT, teléfono, correo y dirección son opcionales.
 2. Como bodeguero, quiero registrar una compra con su detalle (variante, cantidad, costo unitario), que sume al inventario al confirmarla.
-3. Como administrador, quiero anular una compra mal registrada, revirtiendo su efecto en el inventario.
+3. Como administrador, quiero anular una compra mal registrada, revirtiendo su efecto en el inventario. Si algún par de esa compra ya se vendió y no alcanza la existencia, el sistema no permite anularla y dice qué tallas faltan; la diferencia se corrige con un ajuste.
 
 ### Ventas en tienda
 
@@ -109,7 +109,7 @@ Cada módulo lista sus historias de usuario principales; las de fase 2 van marca
 
 ### Tienda en línea (fase 2)
 
-1. Como cliente, quiero ver el catálogo con fotos, filtrar por talla, color, marca y precio, y ver solo los productos publicados; las tallas sin existencia aparecen deshabilitadas y un producto sin existencia en ninguna talla se muestra como “Agotado” sin poder agregarse al carrito.
+1. Como cliente, quiero ver el catálogo con fotos, filtrar por talla, marca y precio, y ver solo los productos publicados; las tallas sin existencia aparecen deshabilitadas y un producto sin existencia en ninguna talla se muestra como “Agotado” sin poder agregarse al carrito.
 2. Como cliente, quiero registrarme con correo y contraseña o continuar con Google, agregar productos al carrito y hacer un pedido con mi dirección de envío.
 3. Como cliente, quiero ver el estado de mi pedido.
 4. Como vendedor, quiero ver los pedidos nuevos y actualizar su estado (preparado, enviado, entregado) hasta la entrega; no necesitan que yo los confirme.
@@ -123,12 +123,13 @@ Cada módulo lista sus historias de usuario principales; las de fase 2 van marca
 
 ### Productos e inventario
 
-- El inventario se lleva por variante (modelo + talla + color), nunca por modelo: es lo que el cliente compra y lo que se agota.
+- El inventario se lleva por variante (modelo + talla), nunca por modelo: es lo que el cliente compra y lo que se agota.
 - La existencia no se edita a mano. Se calcula a partir de movimientos (compra, venta, ajuste, devolución, anulación), y cada movimiento guarda usuario, fecha y motivo.
 - No se puede vender una variante sin existencia.
 - El costo de cada compra queda guardado para calcular la ganancia por venta.
 
-* Al arrancar el sistema se hace una carga inicial: se cuenta físicamente todo el calzado y se registra como un movimiento “Inventario inicial” con cantidad y costo por variante. La tienda ya tiene una lista de inventario: se importa con una plantilla y luego se verifica con un conteo físico.
+* No hay un registro previo del inventario. El calzado que ya está en la tienda se registra como la primera compra; no hay importación con plantilla ni conteo inicial (decidido en la Entrega 2).
+* El costo de compra se registra con IVA incluido, tal como se pagó al proveedor (decidido en la Entrega 2).
 
 ### Precios e impuestos
 
@@ -242,4 +243,4 @@ Los detalles de arquitectura (capas del backend, estructura del frontend, diagra
 - [ ] Confirmar con Forza (tel. 1753) las tarifas reales con una cuenta empresarial; las publicadas son mínimas y pueden mejorar por volumen.
 - [ ] Pedir a Cargo Expreso su tabla de tarifas, comisión por cobro contra entrega y tiempo de depósito; no las publica en su sitio.
 - [ ] Confirmar con Forza qué zona aplica a cada destino saliendo desde Purulhá, Baja Verapaz, y si Purulhá cae en su lista de destinos especiales.
-- [ ] ¿En qué formato está la lista de inventario actual? Hay que adaptarla a la plantilla de importación.
+- [x] ¿En qué formato está la lista de inventario actual? No hay ninguna: lo que ya está en la tienda entra como la primera compra (decidido).

@@ -26,6 +26,21 @@ describe('marcarErroresDelServidor', () => {
     expect(marcar).toHaveBeenCalledWith('nombreUsuario', expect.objectContaining({ message: 'Ese nombre de usuario ya está en uso.' }), { shouldFocus: true })
   })
 
+  it('marca los errores de una lista con la ruta del formulario (tallas[0].x pasa a tallas.0.x)', () => {
+    type ConTallas = { tallas: { tallaId: number; existenciaMinima: number }[] }
+    const marcar = vi.fn()
+    const error = new ErrorApi(400, 'Revisa los datos marcados.', undefined, {
+      'tallas[1].existenciaMinima': ['La existencia mínima va de 0 a 10000.'],
+      tallas: ['Cada talla va una sola vez.'],
+      otro: ['No es de este formulario.'],
+    })
+
+    expect(marcarErroresDelServidor<ConTallas>(error, marcar, { campos: ['tallas'] })).toBe(true)
+    expect(marcar).toHaveBeenCalledTimes(2)
+    expect(marcar).toHaveBeenCalledWith('tallas.1.existenciaMinima', expect.objectContaining({ message: 'La existencia mínima va de 0 a 10000.' }), { shouldFocus: true })
+    expect(marcar).toHaveBeenCalledWith('tallas', expect.objectContaining({ message: 'Cada talla va una sola vez.' }), { shouldFocus: false })
+  })
+
   it('si el error no es de ningún campo, deja que se muestre como mensaje general', () => {
     const marcar = vi.fn()
     expect(marcarErroresDelServidor<Datos>(new ErrorApi(403, 'No tienes permiso.'), marcar, { campos: ['telefono'] })).toBe(false)

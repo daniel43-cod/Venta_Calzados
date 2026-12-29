@@ -7,6 +7,10 @@ namespace Zapateria.Application.Comun;
 public sealed record Pagina<T>(IReadOnlyList<T> Elementos, int NumeroPagina, int TamanoPagina, int Total)
 {
     public int TotalPaginas => Total == 0 ? 0 : (int)Math.Ceiling(Total / (double)TamanoPagina);
+
+    /// <summary>La misma página con cada elemento transformado (para lo que no se puede calcular en SQL).</summary>
+    public Pagina<TDestino> Mapear<TDestino>(Func<T, TDestino> transformar) =>
+        new(Elementos.Select(transformar).ToList(), NumeroPagina, TamanoPagina, Total);
 }
 
 /// <summary>Toda consulta de un listado trae página, tamaño y una búsqueda opcional.</summary>

@@ -87,7 +87,7 @@ Comportamiento de la PWA:
 
 ## Modelo de datos
 
-La pieza central es la variante (producto + color + talla): compras, ventas, pedidos, existencias y movimientos apuntan a ella. Ventas en tienda y en línea usan la misma tabla `ventas`, así los reportes y la futura factura FEL no distinguen canal.
+La pieza central es la variante (producto + talla; no se manejan colores: otro color es otro producto): compras, ventas, pedidos, existencias y movimientos apuntan a ella. Ventas en tienda y en línea usan la misma tabla `ventas`, así los reportes y la futura factura FEL no distinguen canal.
 
 Todas las tablas llevan `id` (bigint autoincremental), `creado_en`, `creado_por`, `actualizado_en` y `actualizado_por`. Las tablas de catálogo llevan además `activo`.
 
@@ -105,18 +105,17 @@ Todas las tablas llevan `id` (bigint autoincremental), `creado_en`, `creado_por`
 | Tabla | Columnas clave | Relaciones |
 | --- | --- | --- |
 | `marcas`, `categorias` | nombre | una marca y una categoría por producto |
-| `colores` | nombre |  |
-| `tallas` | valor en talla US (p. ej. “7”, “7.5”), orden |  |
-| `productos` | nombre, genero, descripcion, precio\_base, peso\_lb, publicado, publicado\_en | marca, categoría; tiene muchas variantes e imágenes |
-| `producto_variantes` | sku (único), codigo\_barras (único, opcional), codigo\_barras\_generado, existencia\_minima, largo\_plantilla\_cm, alto\_cm, ancho\_cm (opcionales), descripcion\_medidas (texto libre opcional) | producto, color, talla; única por producto + color + talla |
-| `producto_imagenes` | s3\_key, orden, es\_principal | producto; color opcional |
+| `tallas` | número entero (p. ej. 40), único; sin medias tallas ni sistemas EU/US: lo exacto va en las medidas de la variante |  |
+| `productos` | nombre, codigo (único, prefijo del SKU), genero (hombre, mujer, unisex, niño, niña), descripcion, precio\_base (precio que se propone a las variantes), peso\_lb (opcional), publicado, publicado\_en | marca, categoría; tiene muchas variantes e imágenes |
+| `producto_variantes` | sku (único), codigo\_barras (único, opcional), origen\_codigo\_barras (fabricante, manual o generado), precio (de venta, propio de cada variante), existencia\_minima, largo\_plantilla\_cm, alto\_cm, ancho\_cm (opcionales), descripcion\_medidas (texto libre opcional) | producto, talla; única por producto + talla |
+| `producto_imagenes` | s3\_key, orden, es\_principal | producto |
 
 ### Inventario
 
 | Tabla | Columnas clave | Relaciones |
 | --- | --- | --- |
-| `existencias` | cantidad, cantidad\_reservada, costo\_promedio | una fila por variante |
-| `movimientos_inventario` | tipo (inicial, compra, venta, ajuste, devolución, anulación), cantidad con signo, costo\_unitario, motivo, documento\_tipo, documento\_id, fecha | variante, usuario; nunca se edita ni borra |
+| `existencias` | cantidad, costo\_promedio (con IVA); cantidad\_reservada se agrega con las reservas (Entrega 7) | una fila por variante, creada en 0 junto con la variante |
+| `movimientos_inventario` | tipo (compra, venta, ajuste, devolución, anulación), cantidad con signo, costo\_unitario, motivo, documento\_tipo, documento\_id, fecha | variante, usuario; nunca se edita ni borra |
 
 ### Proveedores y compras
 
@@ -165,7 +164,7 @@ Cada operación que mueve inventario hace tres cosas en una sola transacción de
 - **Candado en la base de datos.** `existencias` tiene la restricción `CHECK (cantidad - cantidad_reservada >= 0)`: aunque el código tuviera un error, PostgreSQL rechaza dejar existencias negativas.
 - **Disponible para vender** = `cantidad - cantidad_reservada`. La tienda en línea y el panel muestran ese número.
 - **Reservas y pedidos en línea.** Solo las reservas para recoger en tienda suben la cantidad reservada; al recogerlas se convierten en venta, y si pasan 24 horas se liberan solas. Los pedidos con envío no reservan: cuando el cliente los confirma se registran como venta y descuentan la existencia de inmediato. Si el envío se cancela o el cliente no lo recibe, se registra una devolución.
-- **Costo promedio ponderado.** Al confirmar una compra: nuevo costo = (cantidad actual × costo actual + cantidad comprada × costo de compra) ÷ (cantidad actual + cantidad comprada). Ventas y ajustes de salida no cambian el promedio. Cada línea de venta guarda el costo de ese momento para calcular la ganancia.
+- **Costo promedio ponderado.** Al confirmar una compra: nuevo costo = (cantidad actual × costo actual + cantidad comprada × costo de compra) ÷ (cantidad actual + cantidad comprada). Ventas y ajustes de salida no cambian el promedio; un ajuste de entrada usa el costo promedio actual y tampoco lo cambia. Cada línea de venta guarda el costo de ese momento para calcular la ganancia.
 - **Validación de precio mínimo.** Al vender y al crear una oferta, el sistema compara el precio final contra `costo_promedio` de cada variante y rechaza si queda por debajo.
 - **Auditoría.** Un proceso nocturno suma los movimientos de cada variante y compara con `existencias`; si no cuadran, avisa al administrador.
 
@@ -208,6 +207,7 @@ En desarrollo, un `docker-compose.dev.yml` levanta PostgreSQL local, y la API y 
 ## Decisiones tomadas en la revisión
 
 - [ ] Si el cliente rechaza el paquete o no lo encuentran, el pedido pasa a Devuelto y los pares regresan al inventario al llegar de vuelta a la tienda (decidido).
-- [ ] Los números llevan prefijo y correlativo: V-000123 para ventas y P-000045 para pedidos (decidido).
+- [ ] Los números llevan prefijo y correlativo: V-000123 para ventas, P-000045 para pedidos y C-000001 para compras (decidido).
 - [x] PostgreSQL va en el mismo VPS, en un contenedor Docker.
-- [x] Las tallas se registran en sistema US.
+- [x] La talla es un número entero, el que trae la caja, sin medias tallas ni sistemas EU/US; las medidas exactas van en la variante (cambió en la Entrega 1).
+- [x] El precio de venta es por variante; el precio base del producto solo se propone (Entrega 1).

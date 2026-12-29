@@ -36,8 +36,6 @@ public sealed record SolicitudActualizarUsuario(
     string NombreUsuario,
     long RolId);
 
-public sealed record SolicitudEstado(bool Activo);
-
 public sealed record SolicitudRestablecerContrasena(string ContrasenaNueva);
 
 /// <summary>Rol que el usuario actual puede asignar (para el selector del formulario de usuario).</summary>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { NavLink, Navigate, Outlet } from 'react-router'
+import { Navigate, Outlet } from 'react-router'
+import { Pestanas } from '../../components/ui/Pestanas.tsx'
 import { EncabezadoPagina } from '../admin/EncabezadoPagina.tsx'
 import { tieneAlguno, usePerfil } from '../sesion/perfil.ts'
 import { Permisos } from '../sesion/permisos.ts'
@@ -20,24 +21,7 @@ export function SeccionUsuarios() {
   return (
     <>
       <EncabezadoPagina titulo="Usuarios" />
-      {visibles.length > 1 && (
-        <nav aria-label="Pestañas de la sección" className="mb-5 flex gap-1 border-b border-borde">
-          {visibles.map((pestana) => (
-            <NavLink
-              key={pestana.ruta}
-              to={pestana.ruta}
-              end
-              className={({ isActive }) =>
-                `-mb-px flex min-h-11 items-center border-b-2 px-4 text-[15px] font-semibold no-underline ${
-                  isActive ? 'border-dorado text-tinta' : 'border-transparent text-gris hover:text-tinta'
-                }`
-              }
-            >
-              {pestana.texto}
-            </NavLink>
-          ))}
-        </nav>
-      )}
+      {visibles.length > 1 && <Pestanas pestanas={visibles} />}
       <Outlet />
     </>
   )

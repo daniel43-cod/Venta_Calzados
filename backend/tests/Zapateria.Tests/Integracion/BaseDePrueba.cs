@@ -32,7 +32,12 @@ public abstract class BaseDePrueba(PostgresFixture postgres) : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        var configuracion = Configuracion();
+        var configuracion = new Dictionary<string, string?>(RustfsFixture.ConfiguracionSinUso());
+        foreach (var (clave, valor) in Configuracion())
+        {
+            configuracion[clave] = valor;
+        }
+
         configuracion["ConnectionStrings:Zapateria"] = postgres.CadenaDeConexion($"prueba_{Guid.NewGuid():N}");
 
         var servicios = new ServiceCollection()
@@ -59,7 +64,7 @@ public abstract class BaseDePrueba(PostgresFixture postgres) : IAsyncLifetime
     protected static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     /// <summary>Ejecuta la inicialización tal como lo hace la API al arrancar.</summary>
-    protected Task InicializarAsync() => Servicios.InicializarSeguridadAsync(CancellationToken);
+    protected Task InicializarAsync() => Servicios.InicializarBaseDatosAsync(CancellationToken);
 
     /// <summary>Abre un contexto nuevo (sin entidades en memoria), como una petición nueva.</summary>
     protected async Task<T> ConDbAsync<T>(Func<ZapateriaDbContext, Task<T>> accion)

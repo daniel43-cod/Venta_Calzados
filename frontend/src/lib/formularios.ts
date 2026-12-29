@@ -27,13 +27,20 @@ export function marcarErroresDelServidor<T extends FieldValues>(
     return true
   }
 
+  const errores = Object.entries(error.errores).map(([clave, mensajes]) => [rutaDelFormulario(clave), mensajes] as const)
   let marcados = 0
   for (const campo of campos) {
-    const mensajes = error.errores[campo]
-    if (mensajes?.length) {
-      marcar(campo, { type: 'server', message: mensajes[0] }, { shouldFocus: marcados === 0 })
-      marcados++
+    for (const [ruta, mensajes] of errores) {
+      if (mensajes.length && (ruta === campo || ruta.startsWith(`${campo}.`))) {
+        marcar(ruta as Path<T>, { type: 'server', message: mensajes[0] }, { shouldFocus: marcados === 0 })
+        marcados++
+      }
     }
   }
   return marcados > 0
+}
+
+/** La API nombra los elementos de una lista con corchetes (tallas[0].existenciaMinima); el formulario, con puntos (tallas.0.existenciaMinima). */
+function rutaDelFormulario(clave: string): string {
+  return clave.replace(/\[(\d+)\]/g, '.$1')
 }

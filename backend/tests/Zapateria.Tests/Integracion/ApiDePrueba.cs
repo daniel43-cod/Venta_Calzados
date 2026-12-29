@@ -51,6 +51,10 @@ public abstract class ApiDePrueba(PostgresFixture postgres) : IAsyncLifetime
             ["Superadmin:Contrasena"] = ContrasenaSuperadmin,
             ["Jwt:ClaveFirma"] = "clave-de-prueba-solo-para-las-pruebas-automaticas-0123456789",
         };
+        foreach (var (clave, valor) in ConfiguracionAlmacenamiento())
+        {
+            configuracion[clave] = valor;
+        }
 
         await MigrarAsync(configuracion);
 
@@ -125,6 +129,9 @@ public abstract class ApiDePrueba(PostgresFixture postgres) : IAsyncLifetime
     protected void OlvidarPermisosEnCache() => Fabrica.Services.GetRequiredService<CacheActores>().InvalidarTodo();
 
     protected T Servicio<T>() where T : notnull => Fabrica.Services.GetRequiredService<T>();
+
+    /// <summary>Las pruebas que suben fotos la cambian por un bucket propio en RustFS.</summary>
+    protected virtual Dictionary<string, string?> ConfiguracionAlmacenamiento() => RustfsFixture.ConfiguracionSinUso();
 
     private static async Task MigrarAsync(Dictionary<string, string?> configuracion)
     {

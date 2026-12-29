@@ -19,6 +19,8 @@ export function Pastilla({ tono, children }: { tono: Tono; children: ReactNode }
   )
 }
 
-export function PastillaEstado({ activo }: { activo: boolean }) {
-  return <Pastilla tono={activo ? 'exito' : 'neutro'}>{activo ? 'Activo' : 'Inactivo'}</Pastilla>
+/** Activo o inactivo; en femenino para marcas, categorías y tallas ("Activa"). */
+export function PastillaEstado({ activo, femenino = false }: { activo: boolean; femenino?: boolean }) {
+  const texto = activo ? (femenino ? 'Activa' : 'Activo') : femenino ? 'Inactiva' : 'Inactivo'
+  return <Pastilla tono={activo ? 'exito' : 'neutro'}>{texto}</Pastilla>
 }

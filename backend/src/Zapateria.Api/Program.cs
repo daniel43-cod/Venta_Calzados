@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Scalar.AspNetCore;
@@ -8,7 +9,11 @@ using Zapateria.Api.Seguridad;
 using Zapateria.Application;
 using Zapateria.Application.Abstracciones;
 using Zapateria.Infrastructure;
+using Zapateria.Infrastructure.Almacenamiento;
 using Zapateria.Infrastructure.Persistence;
+
+// Números y fechas de formularios y consultas se leen siempre igual ("150.50"), sin importar el idioma del servidor.
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,7 +28,15 @@ builder.Services.AddScoped<IUsuarioActual, UsuarioActualHttp>();
 builder.Services.AddSeguridadApi(builder.Configuration);
 
 builder.Services
-    .AddControllers(opciones => opciones.Filters.Add<FiltroValidacion>())
+    .AddControllers(opciones =>
+    {
+        opciones.Filters.Add<FiltroValidacion>();
+        // Las reglas (y sus mensajes en español) son solo las de FluentValidation: sin esto, ASP.NET exige por su cuenta
+        // los campos no anulables y responde en inglés antes de llegar a FiltroValidacion.
+        opciones.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+        ErroresDeEnlace.MensajesEnEspanol(opciones.ModelBindingMessageProvider);
+    })
+    .ConfigureApiBehaviorOptions(opciones => opciones.InvalidModelStateResponseFactory = ErroresDeEnlace.Responder)
     .AddJsonOptions(opciones =>
         opciones.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 builder.Services.AddProblemDetails();
@@ -31,13 +44,15 @@ builder.Services.AddOpenApi(opciones => opciones.AddDocumentTransformer<Transfor
 
 var app = builder.Build();
 
-await app.Services.InicializarSeguridadAsync(app.Lifetime.ApplicationStopping);
+await app.Services.InicializarBaseDatosAsync(app.Lifetime.ApplicationStopping);
 
 // Comando de servidor: corre, informa y termina sin levantar el servidor web.
 if (ComandoRestablecerSuperadmin.SePidio(args))
 {
     return await ComandoRestablecerSuperadmin.EjecutarAsync(app.Services, app.Lifetime.ApplicationStopping);
 }
+
+await app.Services.InicializarAlmacenamientoAsync(app.Lifetime.ApplicationStopping);
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();   // 401/403/404 sin cuerpo también responden con ProblemDetails

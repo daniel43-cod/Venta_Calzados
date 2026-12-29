@@ -1,4 +1,5 @@
 import { House, UsersRound, type LucideIcon } from 'lucide-react'
+import { Zapato } from '../../components/iconos.ts'
 import { Permisos, type Permiso } from '../sesion/permisos.ts'
 
 export const RUTA_INICIO_PANEL = '/admin'
@@ -21,6 +22,10 @@ export const MENU: readonly GrupoMenu[] = [
   {
     titulo: 'Vender',
     opciones: [{ texto: 'Inicio', ruta: RUTA_INICIO_PANEL, icono: House }],
+  },
+  {
+    titulo: 'Catálogo',
+    opciones: [{ texto: 'Productos', ruta: '/admin/productos', icono: Zapato, permisos: [Permisos.ProductosVer, Permisos.ProductosGestionar] }],
   },
   {
     titulo: 'Administración',

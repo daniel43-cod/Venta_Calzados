@@ -16,8 +16,8 @@ El sistema tiene 13 secciones en el panel administrativo y 7 en la tienda públi
 | Inicio |  | Ventas del día, existencias bajas, pedidos y reservas pendientes | Cualquier usuario | 1 |
 | Usuarios | Usuarios · Roles | Crear, editar, activar o desactivar usuarios y restablecer contraseñas; crear roles, activarlos o desactivarlos y marcar sus permisos | usuarios.gestionar, roles.gestionar | 1 |
 | Mi cuenta |  | Ver datos y cambiar la propia contraseña | Cualquier usuario | 1 |
-| Productos | Productos · Marcas · Categorías · Colores · Tallas | Lista con filtros, publicar o despublicar; al abrir un producto se ve su detalle en la misma sección: datos generales, imágenes por color, variantes con medidas, códigos de barras y etiquetas | productos.ver, productos.gestionar | 1 |
-| Inventario |  | Existencias por variante, alertas de mínimo, historial de movimientos, ajustes, importar inventario inicial | inventario.ver, inventario.ajustar | 1 |
+| Productos | Productos · Marcas · Categorías · Tallas | Lista con filtros, publicar o despublicar; al abrir un producto se ve su detalle en la misma sección: datos generales, imágenes, variantes por talla con medidas, códigos de barras y etiquetas | productos.ver, productos.gestionar | 1 |
+| Inventario |  | Existencias por variante, alertas de mínimo, historial de movimientos, ajustes | inventario.ver, inventario.ajustar | 1 |
 | Compras | Compras · Proveedores | Nueva compra con escaneo o búsqueda, confirmar, anular; crear y editar proveedores | compras.gestionar | 1 |
 | Punto de venta |  | Escanear o buscar, carrito, NIT o CF, cobrar en efectivo, comprobante | ventas.crear | 1 |
 | Ventas |  | Lista, detalle, anular, registrar devolución con motivo | ventas.ver, ventas.anular | 1 |
@@ -31,8 +31,8 @@ El sistema tiene 13 secciones en el panel administrativo y 7 en la tienda públi
 | Pantalla | Qué se hace ahí | Fase |
 | --- | --- | --- |
 | Inicio | Ofertas vigentes, novedades, categorías | 2 |
-| Catálogo | Filtros por talla, color, marca, categoría y precio | 2 |
-| Producto | Fotos por color, tallas disponibles y agotadas, medidas, precio y oferta | 2 |
+| Catálogo | Filtros por talla, marca, categoría y precio | 2 |
+| Producto | Fotos, tallas disponibles y agotadas, medidas, precio y oferta | 2 |
 | Carrito | Revisar productos, elegir envío o recoger en tienda | 2 |
 | Datos y confirmación | Datos del cliente, costo de envío calculado, aceptar WhatsApp, botón Confirmar pedido | 2 |
 | Entrar o crear cuenta | Correo y contraseña o Google; también se puede seguir como invitado | 2 |
@@ -47,7 +47,7 @@ Todas las pantallas del panel muestran el aviso de sin conexión y bloquean los 
 ### Venta en tienda
 
 1. El vendedor abre Punto de venta y escanea el código de barras o busca por nombre o SKU.
-2. Elige talla y color si buscó por nombre; el sistema muestra existencia disponible y precio con oferta aplicada.
+2. Elige la talla si buscó por nombre; el sistema muestra existencia disponible y precio con oferta aplicada.
 3. Repite por cada par. El sistema rechaza agregar más pares de los disponibles.
 4. Deja CF o escribe NIT y nombre; opcionalmente el teléfono para enviar el comprobante por WhatsApp.
 5. Ingresa el efectivo recibido; el sistema calcula el vuelto.
@@ -82,7 +82,7 @@ Todas las pantallas del panel muestran el aviso de sin conexión y bloquean los 
 
 ## Estilo visual
 
-Los bocetos aprobados están en el [lienzo de bocetos](https://claude.ai/artifact/MNGtFNRwVvvePxcwSt823M): punto de venta, detalle de producto, página de producto y confirmar pedido.
+Los bocetos aprobados están en el [lienzo de bocetos](https://claude.ai/artifact/MNGtFNRwVvvePxcwSt823M): punto de venta, detalle de producto, página de producto y confirmar pedido. Los de detalle de producto y página de producto muestran colores: esa parte ya no aplica (cada color es otro producto); el resto del diseño sigue vigente.
 
 | Uso | Color | Hex |
 | --- | --- | --- |
@@ -96,7 +96,7 @@ Los bocetos aprobados están en el [lienzo de bocetos](https://claude.ai/artifac
 
 Tipografía: Fraunces (serif) para títulos y marca, Inter para el resto. Detalle de identidad: costura punteada dorada en el menú lateral y dentro de la tarjeta del total. El dorado se usa con moderación.
 
-Tarjetas: esquinas de 16 px, sombra suave y borde casi invisible (`#EFEAE2`); cada título de tarjeta lleva un ícono dorado en un círculo crema. Los productos se muestran siempre con su foto en miniatura y los colores con un círculo del color real. Los estados usan pastillas de color: verde para existencia y vuelto, ámbar para bajo mínimo, rojo para agotado. El botón principal (Cobrar) es dorado con relieve.
+Tarjetas: esquinas de 16 px, sombra suave y borde casi invisible (`#EFEAE2`); cada título de tarjeta lleva un ícono dorado en un círculo crema. Los productos se muestran siempre con su foto en miniatura. Los estados usan pastillas de color: verde para existencia y vuelto, ámbar para bajo mínimo, rojo para agotado. El botón principal (Cobrar) es dorado con relieve.
 
 ## Backlog por entregas
 
@@ -105,8 +105,8 @@ Con un solo desarrollador a 30 horas por semana, el proyecto toma unas 23 semana
 | # | Entrega | Incluye | Semanas | Fase |
 | --- | --- | --- | --- | --- |
 | 0 | Base del proyecto | Repositorio, solución .NET en 4 proyectos, PWA con Vite, Docker, GitHub Actions, inicio de sesión, usuarios, roles y permisos | 2 | 1 |
-| 1 | Catálogo | Marcas, categorías, colores, tallas, productos, variantes con medidas, imágenes en S3, códigos de barras y etiquetas | 2 | 1 |
-| 2 | Inventario y compras | Existencias, movimientos, ajustes con permiso, alertas de mínimo, proveedores, compras con costo promedio, importación del inventario inicial | 2 | 1 |
+| 1 | Catálogo | Marcas, categorías, tallas, productos, variantes con medidas, imágenes en S3, códigos de barras y etiquetas | 2 | 1 |
+| 2 | Inventario y compras | Existencias, movimientos, ajustes con permiso, alertas de mínimo, proveedores, compras con costo promedio (lo que ya está en la tienda entra como la primera compra) | 2 | 1 |
 | 3 | Punto de venta | Venta en efectivo, CF o NIT, precio mínimo, comprobante, anulaciones, devoluciones con motivo y plazo de 24 horas, fila de más vendidos para agregar con un clic, botones de billetes rápidos (Exacto, Q800, Q900, Q1000) | 2 | 1 |
 | 4 | Salida a producción | Pantalla de inicio, reportes, modo sin conexión de solo lectura, VPS en AWS, respaldos a S3, carga del inventario real y capacitación | 1.5 | 1 |
 | 5 | Tienda pública | Catálogo, filtros, página de producto, carrito, cuentas de cliente, Google, compra como invitado | 2.5 | 2 |

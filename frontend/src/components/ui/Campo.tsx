@@ -9,10 +9,14 @@ type Props = ComponentProps<'input'> & {
   icono?: LucideIcon
   /** Contenido al final del campo (por ejemplo, el botón de mostrar contraseña). */
   accesorio?: ReactNode
+  /** Espacio que deja el campo para el accesorio: un ícono (por defecto) o un botón con texto, como "Generar". */
+  anchoAccesorio?: 'icono' | 'texto'
 }
 
+const RELLENO_ACCESORIO = { icono: 'pr-12', texto: 'pr-26' } as const
+
 /** Campo de texto con etiqueta visible, ayuda y mensaje de error enlazados para lectores de pantalla. */
-export function Campo({ etiqueta, error, ayuda, icono: Icono, accesorio, id, className = '', ...resto }: Props) {
+export function Campo({ etiqueta, error, ayuda, icono: Icono, accesorio, anchoAccesorio = 'icono', id, className = '', ...resto }: Props) {
   const idGenerado = useId()
   const idCampo = id ?? idGenerado
   const idAyuda = `${idCampo}-ayuda`
@@ -34,7 +38,7 @@ export function Campo({ etiqueta, error, ayuda, icono: Icono, accesorio, id, cla
           aria-describedby={descritoPor}
           className={`h-11 w-full rounded-[10px] border bg-campo px-3 text-[15px] text-tinta placeholder:text-gris/70 focus:border-dorado focus:outline-2 focus:outline-dorado/30 ${
             error ? 'border-red-700' : 'border-borde'
-          } ${Icono ? 'pl-11' : ''} ${accesorio ? 'pr-12' : ''}`}
+          } ${Icono ? 'pl-11' : ''} ${accesorio ? RELLENO_ACCESORIO[anchoAccesorio] : ''}`}
           {...resto}
         />
         {accesorio && <div className="absolute inset-y-0 right-0 flex items-center">{accesorio}</div>}
