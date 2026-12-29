@@ -8,7 +8,7 @@ using Zapateria.Domain.Seguridad;
 namespace Zapateria.Api.Controladores;
 
 /// <summary>
-/// Existencias por talla e historial de movimientos. Todo exige <c>inventario.ver</c>; los costos solo llegan a quien
+/// Existencias por talla, historial de movimientos y ajustes. Todo exige <c>inventario.ver</c>; los costos solo llegan a quien
 /// además tiene <c>inventario.ver_costos</c>. La existencia no se edita aquí: cambia con compras, ajustes y ventas.
 /// </summary>
 [ApiController]
@@ -44,6 +44,23 @@ public sealed class InventarioController : ControllerBase
         CancellationToken cancellationToken)
     {
         var resultado = await caso.ListarAsync(varianteId, consulta, cancellationToken);
+        return resultado.EsExito ? Ok(resultado.Valor) : this.Problema(resultado.Error);
+    }
+
+    /// <summary>
+    /// Ajuste de una talla: entran o salen pares, o se escribe cuántos se contaron. Exige además <c>inventario.ajustar</c>.
+    /// 409 si no alcanzan los pares, si la talla nunca entró por compra (no tiene costo) o si el conteo coincide.
+    /// </summary>
+    [HttpPost("variantes/{varianteId:long}/ajustes")]
+    [ExigePermiso(Permisos.InventarioAjustar)]
+    [ProducesResponseType<AjusteRegistrado>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Ajustar(
+        long varianteId, SolicitudAjuste solicitud, [FromServices] RegistrarAjuste caso, CancellationToken cancellationToken)
+    {
+        var resultado = await caso.EjecutarAsync(varianteId, solicitud, cancellationToken);
         return resultado.EsExito ? Ok(resultado.Valor) : this.Problema(resultado.Error);
     }
 }

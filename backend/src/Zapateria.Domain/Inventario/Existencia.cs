@@ -20,6 +20,9 @@ public sealed class Existencia : Entidad
     public int Cantidad { get; private set; }
     public decimal CostoPromedio { get; private set; }
 
+    /// <summary>Tope de pares por ajuste: evita desbordes y errores de dedo enormes.</summary>
+    public const int CantidadMaximaPorAjuste = 9_999;
+
     /// <summary>
     /// Entran pares de una compra: nuevo costo = (pares × costo actual + pares comprados × costo de compra) ÷ total.
     /// Con 0 pares el costo pasa a ser el de la compra.
@@ -34,11 +37,39 @@ public sealed class Existencia : Entidad
         Anotar(TipoMovimiento.Compra, cantidad, costoUnitario, motivo: null);
     }
 
-    /// <summary>Entran pares sin compra (por ejemplo, un ajuste por conteo): al costo promedio actual, que no cambia.</summary>
-    public void EntrarAlCostoPromedio(TipoMovimiento tipo, int cantidad, string? motivo)
+    /// <summary>
+    /// Ajuste de inventario con motivo obligatorio. Entrada y salida mueven esa cantidad; el conteo recibe los pares
+    /// contados y mueve la diferencia (si coinciden, no hay nada que ajustar). Lo que entra va al costo promedio, que no
+    /// cambia; por eso una talla que nunca entró por compra (sin costo) no recibe pares por ajuste (decisión del dueño).
+    /// </summary>
+    public Resultado Ajustar(TipoAjuste tipo, int cantidad, string motivo)
     {
-        ExigirCantidad(cantidad);
-        Anotar(tipo, cantidad, CostoPromedio, motivo);
+        ArgumentException.ThrowIfNullOrWhiteSpace(motivo);
+        var diferencia = tipo switch
+        {
+            TipoAjuste.Entrada => Exigida(cantidad),
+            TipoAjuste.Salida => -Exigida(cantidad),
+            TipoAjuste.Conteo => ContadosExigidos(cantidad) - Cantidad,
+            _ => throw new ArgumentOutOfRangeException(nameof(tipo), tipo, "Tipo de ajuste desconocido."),
+        };
+
+        return diferencia switch
+        {
+            0 => ErroresInventario.ConteoSinDiferencia,
+            > 0 => EntrarAlCostoPromedio(diferencia, motivo),
+            _ => Salir(TipoMovimiento.Ajuste, -diferencia, motivo),
+        };
+    }
+
+    private Resultado EntrarAlCostoPromedio(int cantidad, string motivo)
+    {
+        if (CostoPromedio == 0)
+        {
+            return ErroresInventario.SinCosto;
+        }
+
+        Anotar(TipoMovimiento.Ajuste, cantidad, CostoPromedio, motivo);
+        return Resultado.Exito();
     }
 
     /// <summary>Salen pares al costo promedio, que no cambia. Si no alcanzan, no cambia nada.</summary>
@@ -98,6 +129,18 @@ public sealed class Existencia : Entidad
 
     // Las cantidades y costos llegan ya validados por los casos de uso: un valor así es un error de programación.
     private static void ExigirCantidad(int cantidad) => ArgumentOutOfRangeException.ThrowIfNegativeOrZero(cantidad);
+
+    private static int Exigida(int cantidad)
+    {
+        ExigirCantidad(cantidad);
+        return cantidad;
+    }
+
+    private static int ContadosExigidos(int contados)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(contados);
+        return contados;
+    }
 
     private static void ExigirCosto(decimal costoUnitario)
     {

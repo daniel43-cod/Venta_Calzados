@@ -130,6 +130,94 @@ public class InventarioApiTests(PostgresFixture postgres, RustfsFixture rustfs) 
         Assert.Equal(HttpStatusCode.Forbidden, respuesta.StatusCode);
     }
 
+    [Fact]
+    public async Task Un_ajuste_de_salida_saca_los_pares_y_queda_en_el_historial_con_su_motivo()
+    {
+        var dueno = await ClienteConSesionAsync();
+        var id = await CrearProductoAsync("Runner X", "RX", (40, 1, 0));
+        var varianteId = await DarParesAsync(id, 40, 3, 200m);
+
+        var respuesta = await AjustarAsync(dueno, varianteId, TipoAjuste.Salida, 1, "  Par dañado  ");
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Equal(new AjusteRegistrado(2, -1), await LeerAsync<AjusteRegistrado>(respuesta));
+        var ultimo = (await MovimientosAsync(dueno, varianteId)).Elementos[0];
+        Assert.Equal((TipoMovimiento.Ajuste, -1, 2, "Par dañado", 200m, "Dueño Ceniza"),
+            (ultimo.Tipo, ultimo.Cantidad, ultimo.ExistenciaDespues, ultimo.Motivo, ultimo.CostoUnitario, ultimo.Usuario));
+    }
+
+    [Fact]
+    public async Task Un_conteo_ajusta_la_diferencia_contra_la_existencia_real()
+    {
+        var dueno = await ClienteConSesionAsync();
+        var id = await CrearProductoAsync("Runner X", "RX", (40, 1, 0));
+        var varianteId = await DarParesAsync(id, 40, 3, 200m);
+
+        var respuesta = await AjustarAsync(dueno, varianteId, TipoAjuste.Conteo, 5, "Conteo físico");
+        var igual = await AjustarAsync(dueno, varianteId, TipoAjuste.Conteo, 5, "Conteo físico");
+
+        Assert.Equal(new AjusteRegistrado(5, 2), await LeerAsync<AjusteRegistrado>(respuesta));
+        Assert.Equal(HttpStatusCode.Conflict, igual.StatusCode);
+        Assert.Equal("inventario.conteo_sin_diferencia", (await LeerAsync<Problema>(igual)).Codigo);
+    }
+
+    [Fact]
+    public async Task Una_talla_sin_compras_no_recibe_pares_por_ajuste()
+    {
+        var dueno = await ClienteConSesionAsync();
+        var id = await CrearProductoAsync("Runner X", "RX", (40, 1, 0));
+        var varianteId = await VarianteIdAsync(id, 40);
+
+        var respuesta = await AjustarAsync(dueno, varianteId, TipoAjuste.Entrada, 2, "Aparecieron en bodega");
+
+        Assert.Equal(HttpStatusCode.Conflict, respuesta.StatusCode);
+        Assert.Equal("inventario.sin_costo", (await LeerAsync<Problema>(respuesta)).Codigo);
+        Assert.Empty((await MovimientosAsync(dueno, varianteId)).Elementos);
+    }
+
+    [Theory]
+    [InlineData(TipoAjuste.Salida, 1, "   ", "Motivo")]
+    [InlineData(TipoAjuste.Salida, 0, "Dañado", "Cantidad")]
+    [InlineData(TipoAjuste.Conteo, -1, "Conteo", "Cantidad")]
+    [InlineData(TipoAjuste.Entrada, 10_000, "Encontrados", "Cantidad")]
+    public async Task El_servidor_valida_el_ajuste(TipoAjuste tipo, int cantidad, string motivo, string campo)
+    {
+        var dueno = await ClienteConSesionAsync();
+        var id = await CrearProductoAsync("Runner X", "RX", (40, 1, 0));
+        var varianteId = await DarParesAsync(id, 40, 3, 200m);
+
+        var respuesta = await AjustarAsync(dueno, varianteId, tipo, cantidad, motivo);
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Contains(campo, (await LeerAsync<Problema>(respuesta)).Errors!.Keys, StringComparer.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Sin_inventario_ajustar_no_se_ajusta_y_una_talla_inexistente_da_404()
+    {
+        var dueno = await ClienteConSesionAsync();
+        var id = await CrearProductoAsync("Runner X", "RX", (40, 1, 0));
+        var varianteId = await DarParesAsync(id, 40, 3, 200m);
+        var (bodeguero, _) = await UsuarioConSesionAsync("bodeguero1", "Bodeguero");
+
+        var sinPermiso = await AjustarAsync(bodeguero, varianteId, TipoAjuste.Salida, 1, "Dañado");
+        var inexistente = await AjustarAsync(dueno, 999_999, TipoAjuste.Salida, 1, "Dañado");
+
+        Assert.Equal(HttpStatusCode.Forbidden, sinPermiso.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, inexistente.StatusCode);
+        Assert.Single((await MovimientosAsync(dueno, varianteId)).Elementos);
+    }
+
+    private static Task<HttpResponseMessage> AjustarAsync(HttpClient cliente, long varianteId, TipoAjuste tipo, int cantidad, string motivo) =>
+        cliente.PostAsJsonAsync(
+            $"/api/inventario/variantes/{varianteId}/ajustes", new SolicitudAjuste(tipo, cantidad, motivo), Json, CancellationToken);
+
+    private Task<long> VarianteIdAsync(long productoId, int talla) =>
+        ConDbAsync(db => db.ProductoVariantes
+            .Where(v => v.ProductoId == productoId && v.Talla.Numero == talla)
+            .Select(v => v.Id)
+            .SingleAsync(CancellationToken));
+
     private static List<string> Nombres(Pagina<ExistenciasProducto> pagina) => pagina.Elementos.Select(p => p.Nombre).ToList();
 
     private static async Task<Pagina<ExistenciasProducto>> ListarAsync(HttpClient cliente, string consulta) =>
@@ -160,14 +248,12 @@ public class InventarioApiTests(PostgresFixture postgres, RustfsFixture rustfs) 
     /// <summary>Simula una compra ya confirmada: existencia y su movimiento a nombre del dueño. Devuelve la talla.</summary>
     private async Task<long> DarParesAsync(long productoId, int talla, int pares, decimal costo)
     {
-        var varianteId = await ConDbAsync(db => db.ProductoVariantes
-            .Where(v => v.ProductoId == productoId && v.Talla.Numero == talla)
-            .Select(v => v.Id)
-            .SingleAsync(CancellationToken));
+        var varianteId = await VarianteIdAsync(productoId, talla);
         await ConDbAsync(db => db.Database.ExecuteSqlRawAsync(
             "UPDATE existencias SET cantidad = {0}, costo_promedio = {1} WHERE producto_variante_id = {2}",
             [pares, costo, varianteId], CancellationToken));
-        await RegistrarMovimientoAsync(varianteId, TipoMovimiento.Compra, pares, costo, pares, null, DateTime.UtcNow);
+        // Antes que el reloj de la API: lo que registre la prueba después queda como más reciente.
+        await RegistrarMovimientoAsync(varianteId, TipoMovimiento.Compra, pares, costo, pares, null, Reloj.GetUtcNow().UtcDateTime.AddMinutes(-1));
         return varianteId;
     }
 

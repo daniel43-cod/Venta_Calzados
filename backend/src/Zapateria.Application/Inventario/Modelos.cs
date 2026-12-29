@@ -54,3 +54,12 @@ public sealed record MovimientoResumen(
     decimal? CostoUnitario,
     string? Motivo,
     string Usuario);
+
+/// <summary>
+/// Ajuste de una talla. En entrada y salida la cantidad son los pares que entran o salen; en conteo, los pares que se
+/// contaron. El motivo es obligatorio y queda en el historial.
+/// </summary>
+public sealed record SolicitudAjuste(TipoAjuste Tipo, int Cantidad, string Motivo);
+
+/// <summary>Cómo quedó la talla: pares después del ajuste y cuántos entraron (+) o salieron (−).</summary>
+public sealed record AjusteRegistrado(int ExistenciaDespues, int Diferencia);

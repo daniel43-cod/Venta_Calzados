@@ -40,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<TransaccionesInventario>();
         services.AddScoped<ExistenciasInventario>();
         services.AddScoped<HistorialMovimientos>();
+        services.AddScoped<RegistrarAjuste>();
 
         // Autenticación y autorización
         services.AddSingleton<CacheActores>();

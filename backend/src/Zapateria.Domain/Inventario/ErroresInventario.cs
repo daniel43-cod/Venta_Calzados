@@ -15,4 +15,10 @@ public static class ErroresInventario
         "inventario.variante_no_encontrada", "Alguna de las tallas no existe.");
 
     public static readonly Error TallaNoEncontrada = Error.NoEncontrado("inventario.talla_no_encontrada", "Esa talla no existe.");
+
+    public static readonly Error SinCosto = Error.Conflicto(
+        "inventario.sin_costo", "Esta talla todavía no tiene costo: registra sus pares como una compra.");
+
+    public static readonly Error ConteoSinDiferencia = Error.Conflicto(
+        "inventario.conteo_sin_diferencia", "El conteo coincide con la existencia: no hay nada que ajustar.");
 }

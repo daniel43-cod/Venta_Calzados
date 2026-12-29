@@ -82,16 +82,95 @@ public class ExistenciaTests
     }
 
     [Fact]
-    public void Una_entrada_sin_compra_usa_el_costo_promedio_y_no_lo_cambia()
+    public void Un_ajuste_de_entrada_usa_el_costo_promedio_y_no_lo_cambia()
     {
         var existencia = ConPares(2, 100m);
 
-        existencia.EntrarAlCostoPromedio(TipoMovimiento.Ajuste, 3, "Conteo físico");
+        Assert.True(existencia.Ajustar(TipoAjuste.Entrada, 3, "Aparecieron en bodega").EsExito);
 
         Assert.Equal(5, existencia.Cantidad);
         Assert.Equal(100m, existencia.CostoPromedio);
         var movimiento = Assert.Single(existencia.TomarMovimientosNuevos());
         Assert.Equal((3, 100m, 5), (movimiento.Cantidad, movimiento.CostoUnitario, movimiento.ExistenciaDespues));
+    }
+
+
+    [Fact]
+    public void Un_ajuste_de_salida_saca_los_pares_con_su_motivo()
+    {
+        var existencia = ConPares(3, 100m);
+
+        Assert.True(existencia.Ajustar(TipoAjuste.Salida, 1, "Par dañado").EsExito);
+
+        var movimiento = Assert.Single(existencia.TomarMovimientosNuevos());
+        Assert.Equal((TipoMovimiento.Ajuste, -1, 2, "Par dañado"), (movimiento.Tipo, movimiento.Cantidad, movimiento.ExistenciaDespues, movimiento.Motivo));
+    }
+
+    [Theory]
+    [InlineData(5, 2)]
+    [InlineData(1, -2)]
+    [InlineData(0, -3)]
+    public void El_conteo_mueve_la_diferencia_entre_lo_contado_y_la_existencia(int contados, int diferencia)
+    {
+        var existencia = ConPares(3, 100m);
+
+        Assert.True(existencia.Ajustar(TipoAjuste.Conteo, contados, "Conteo físico").EsExito);
+
+        Assert.Equal(contados, existencia.Cantidad);
+        Assert.Equal(100m, existencia.CostoPromedio);
+        Assert.Equal(diferencia, Assert.Single(existencia.TomarMovimientosNuevos()).Cantidad);
+    }
+
+    [Fact]
+    public void Un_conteo_igual_a_la_existencia_no_ajusta_nada()
+    {
+        var existencia = ConPares(3, 100m);
+
+        var resultado = existencia.Ajustar(TipoAjuste.Conteo, 3, "Conteo físico");
+
+        Assert.Equal(ErroresInventario.ConteoSinDiferencia, resultado.Error);
+        Assert.Empty(existencia.TomarMovimientosNuevos());
+    }
+
+    [Theory]
+    [InlineData(TipoAjuste.Entrada)]
+    [InlineData(TipoAjuste.Conteo)]
+    public void Una_talla_que_nunca_entro_por_compra_no_recibe_pares_por_ajuste(TipoAjuste tipo)
+    {
+        var existencia = ExistenciaNueva();
+
+        var resultado = existencia.Ajustar(tipo, 2, "Aparecieron en bodega");
+
+        Assert.Equal(ErroresInventario.SinCosto, resultado.Error);
+        Assert.Equal(0, existencia.Cantidad);
+        Assert.Empty(existencia.TomarMovimientosNuevos());
+    }
+
+    [Fact]
+    public void Un_ajuste_de_salida_que_no_alcanza_no_cambia_nada()
+    {
+        var existencia = ConPares(1, 100m);
+
+        Assert.Equal(ErroresInventario.CodigoExistenciaInsuficiente, existencia.Ajustar(TipoAjuste.Salida, 2, "Dañados").Error?.Codigo);
+        Assert.Equal(1, existencia.Cantidad);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Un_ajuste_sin_motivo_es_un_error_de_programacion(string motivo)
+    {
+        var existencia = ConPares(3, 100m);
+
+        Assert.Throws<ArgumentException>(() => existencia.Ajustar(TipoAjuste.Salida, 1, motivo));
+    }
+
+    [Fact]
+    public void Un_conteo_negativo_es_un_error_de_programacion()
+    {
+        var existencia = ConPares(3, 100m);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => existencia.Ajustar(TipoAjuste.Conteo, -1, "Conteo físico"));
     }
 
     [Fact]
@@ -171,7 +250,8 @@ public class ExistenciaTests
 
         Assert.Throws<ArgumentOutOfRangeException>(() => existencia.EntrarPorCompra(cantidad, 100m));
         Assert.Throws<ArgumentOutOfRangeException>(() => existencia.Salir(TipoMovimiento.Ajuste, cantidad, null));
-        Assert.Throws<ArgumentOutOfRangeException>(() => existencia.EntrarAlCostoPromedio(TipoMovimiento.Ajuste, cantidad, null));
+        Assert.Throws<ArgumentOutOfRangeException>(() => existencia.Ajustar(TipoAjuste.Entrada, cantidad, "Motivo"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => existencia.Ajustar(TipoAjuste.Salida, cantidad, "Motivo"));
         Assert.Throws<ArgumentOutOfRangeException>(() => existencia.RevertirCompra(cantidad, 100m));
     }
 
