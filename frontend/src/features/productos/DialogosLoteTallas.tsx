@@ -13,6 +13,7 @@ import { notificar } from '../../lib/notificaciones.ts'
 import { EXISTENCIA_MINIMA_INICIAL, EXISTENCIA_MINIMA_MAXIMA } from '../../lib/reglas.ts'
 import { apiTallas } from '../catalogo/api.ts'
 import { CampoCodigoBarras } from './CampoCodigoBarras.tsx'
+import { CodigosDelProducto } from './CodigosDelProducto.tsx'
 import { useAgregarVariantes, useCambiarPrecioVariantes } from './api.ts'
 import {
   esquemaAgregarTallas,
@@ -26,7 +27,7 @@ import {
 } from './esquemas.ts'
 import { SeleccionTallas, type OpcionTalla } from './SeleccionTallas.tsx'
 import type { ProductoDetalle } from './tipos.ts'
-import { variantesOrdenadas } from './variantes.ts'
+import { codigosDelProducto, variantesOrdenadas } from './variantes.ts'
 
 type Props = { producto: ProductoDetalle; abierto: boolean; alCerrar: () => void }
 
@@ -143,6 +144,16 @@ function ContenidoAgregar({ producto, alTerminar }: { producto: ProductoDetalle;
             if (e.key === 'Enter') e.preventDefault()
           }}
           {...register('codigoBarras', { onChange: () => setValue('origenCodigoBarras', 'fabricante') })}
+        />
+        <CodigosDelProducto
+          codigos={codigosDelProducto(producto.variantes)}
+          actual={codigo}
+          className="sm:col-span-2"
+          alElegir={(existente) => {
+            setValue('codigoBarras', existente.codigo, { shouldValidate: formState.isSubmitted })
+            setValue('origenCodigoBarras', existente.esGenerado ? 'generado' : 'fabricante')
+            clearErrors('codigoBarras')
+          }}
         />
       </div>
       <PieDialogo>

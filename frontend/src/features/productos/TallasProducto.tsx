@@ -121,7 +121,7 @@ export function TallasProducto({ producto, puedeGestionar }: Props) {
       )}
       {puedeGestionar && (
         <>
-          <DialogoTalla productoId={producto.id} variante={editando} alCerrar={() => setEditando(null)} />
+          <DialogoTalla productoId={producto.id} variante={editando} variantes={producto.variantes} alCerrar={() => setEditando(null)} />
           <DialogoAgregarTallas producto={producto} abierto={dialogo === 'agregar'} alCerrar={() => setDialogo(null)} />
           <DialogoPrecioTallas producto={producto} abierto={dialogo === 'precio'} alCerrar={() => setDialogo(null)} />
           <DialogoConfirmacion

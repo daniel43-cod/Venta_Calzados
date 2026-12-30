@@ -35,3 +35,26 @@ export function resumenTallas(variantes: readonly VarianteDetalle[]): ResumenTal
     precioMaximo: precios.length === 0 ? null : Math.max(...precios),
   }
 }
+
+/** Un código de barras que ya tiene el producto y las tallas que lo llevan (de menor a mayor). */
+export type CodigoDelProducto = { codigo: string; tallas: number[]; esGenerado: boolean }
+
+/**
+ * Los códigos que ya usan las tallas del producto, sin repetir, para ponerle el mismo a las tallas nuevas
+ * (por ejemplo, el de la caja que comparten). Ordenados por la primera talla que lo lleva.
+ */
+export function codigosDelProducto(variantes: readonly VarianteDetalle[]): CodigoDelProducto[] {
+  const porCodigo = new Map<string, CodigoDelProducto>()
+  for (const variante of variantesOrdenadas(variantes)) {
+    if (variante.codigoBarras === null) continue
+    const existente = porCodigo.get(variante.codigoBarras)
+    if (existente) existente.tallas.push(variante.talla.numero)
+    else
+      porCodigo.set(variante.codigoBarras, {
+        codigo: variante.codigoBarras,
+        tallas: [variante.talla.numero],
+        esGenerado: variante.origenCodigoBarras === 'generado',
+      })
+  }
+  return [...porCodigo.values()]
+}

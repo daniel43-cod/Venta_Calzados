@@ -13,7 +13,8 @@ import { useActualizarVariante } from './api.ts'
 import { CampoCodigoBarras } from './CampoCodigoBarras.tsx'
 import { esquemaVariante, solicitudVariante, valoresDeVariante, type DatosVariante, type FormularioVariante } from './esquemas.ts'
 import type { VarianteDetalle } from './tipos.ts'
-import { TEXTO_ORIGEN } from './variantes.ts'
+import { CodigosDelProducto } from './CodigosDelProducto.tsx'
+import { codigosDelProducto, TEXTO_ORIGEN } from './variantes.ts'
 
 const CAMPOS = [
   'sku',
@@ -30,10 +31,16 @@ const CAMPOS_POR_CODIGO = {
   'variante.codigo_barras_repetido': 'codigoBarras',
 } as const
 
-type Props = { productoId: number; variante: VarianteDetalle | null; alCerrar: () => void }
+type Props = {
+  productoId: number
+  variante: VarianteDetalle | null
+  /** Todas las tallas del producto, para ofrecer el código que ya llevan las otras. */
+  variantes: readonly VarianteDetalle[]
+  alCerrar: () => void
+}
 
 /** Editar una talla del producto. El número de talla no cambia: compras y ventas apuntan a ella. */
-export function DialogoTalla({ productoId, variante, alCerrar }: Props) {
+export function DialogoTalla({ productoId, variante, variantes, alCerrar }: Props) {
   return (
     <Dialogo
       abierto={variante !== null}
@@ -42,12 +49,12 @@ export function DialogoTalla({ productoId, variante, alCerrar }: Props) {
       descripcion="El número de talla no cambia. Si se equivocaron de talla, desactívala y agrega la correcta."
       ancho="amplio"
     >
-      {variante && <Contenido productoId={productoId} variante={variante} alTerminar={alCerrar} />}
+      {variante && <Contenido productoId={productoId} variante={variante} variantes={variantes} alTerminar={alCerrar} />}
     </Dialogo>
   )
 }
 
-function Contenido({ productoId, variante, alTerminar }: { productoId: number; variante: VarianteDetalle; alTerminar: () => void }) {
+function Contenido({ productoId, variante, variantes, alTerminar }: Omit<Props, 'variante' | 'alCerrar'> & { variante: VarianteDetalle; alTerminar: () => void }) {
   const actualizar = useActualizarVariante(productoId)
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
   const {
@@ -108,6 +115,16 @@ function Contenido({ productoId, variante, alTerminar }: { productoId: number; v
             if (e.key === 'Enter') e.preventDefault()
           }}
           {...register('codigoBarras', { onChange: () => setValue('origenCodigoBarras', 'fabricante') })}
+        />
+        <CodigosDelProducto
+          codigos={codigosDelProducto(variantes.filter((v) => v.id !== variante.id))}
+          actual={codigo}
+          className="sm:col-span-2"
+          alElegir={(existente) => {
+            setValue('codigoBarras', existente.codigo, { shouldDirty: true, shouldValidate: isSubmitted })
+            setValue('origenCodigoBarras', existente.esGenerado ? 'generado' : 'fabricante')
+            clearErrors('codigoBarras')
+          }}
         />
         <Campo
           etiqueta="Precio (Q)"
