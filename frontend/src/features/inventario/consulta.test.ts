@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { escribirConsultaInventario, leerConsultaInventario, parametrosInventario } from './consulta.ts'
+import { escribirConsultaInventario, leerConsultaInventario, parametrosInventario, rutaInventario } from './consulta.ts'
 
 describe('parametrosInventario', () => {
   it('con "todos" no envía el estado', () => {
@@ -24,5 +24,13 @@ describe('consulta en la dirección', () => {
     expect(parametros.toString()).toBe('pagina=3&busqueda=runner&filtro=agotado')
     expect(leerConsultaInventario(parametros)).toEqual(consulta)
     expect(escribirConsultaInventario({ pagina: 1, busqueda: '', filtro: 'todos' }).toString()).toBe('')
+  })
+})
+
+describe('rutaInventario', () => {
+  it('lleva a Inventario con el filtro y la búsqueda ya puestos', () => {
+    expect(rutaInventario('agotado')).toBe('/admin/inventario?filtro=agotado')
+    expect(rutaInventario('todos', 'RX-40')).toBe('/admin/inventario?busqueda=RX-40')
+    expect(rutaInventario('todos')).toBe('/admin/inventario')
   })
 })

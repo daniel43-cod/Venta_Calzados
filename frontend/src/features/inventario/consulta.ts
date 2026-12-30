@@ -36,3 +36,11 @@ export function escribirConsultaInventario({ pagina, busqueda, filtro }: Consult
   if (filtro !== FILTRO_POR_DEFECTO) p.set('filtro', filtro)
   return p
 }
+
+export const RUTA_INVENTARIO = '/admin/inventario'
+
+/** Dirección de Inventario ya filtrada, para llegar desde otras pantallas (por ejemplo, la alerta del Inicio). */
+export function rutaInventario(filtro: FiltroExistencia, busqueda = ''): string {
+  const parametros = escribirConsultaInventario({ pagina: 1, busqueda, filtro }).toString()
+  return parametros ? `${RUTA_INVENTARIO}?${parametros}` : RUTA_INVENTARIO
+}

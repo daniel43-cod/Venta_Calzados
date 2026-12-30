@@ -37,3 +37,17 @@ export function resumenExistencias(tallas: readonly ExistenciaTalla[]) {
     agotadas: tallas.filter((t) => t.estado === 'agotado').length,
   }
 }
+
+/** "1 talla" o "3 tallas". */
+export function textoTallas(cantidad: number): string {
+  return `${cantidad} ${cantidad === 1 ? 'talla' : 'tallas'}`
+}
+
+/** Totales de la alerta del Inicio: "1 talla agotada", "3 tallas agotadas", "2 tallas bajo mínimo". */
+export function textoTallasAgotadas(cantidad: number): string {
+  return `${textoTallas(cantidad)} ${cantidad === 1 ? 'agotada' : 'agotadas'}`
+}
+
+export function textoTallasBajoMinimo(cantidad: number): string {
+  return `${textoTallas(cantidad)} bajo mínimo`
+}

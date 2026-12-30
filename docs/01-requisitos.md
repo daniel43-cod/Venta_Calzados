@@ -88,7 +88,7 @@ Cada módulo lista sus historias de usuario principales; las de fase 2 van marca
 1. Como bodeguero, quiero ver las existencias de cada variante.
 2. Como bodeguero, quiero registrar ajustes (conteo físico, producto dañado) con un motivo obligatorio, solo si el administrador me asignó ese permiso; por defecto el rol Bodeguero no lo tiene.
 3. Como administrador, quiero ver el historial de movimientos de cada variante: compras, ventas, ajustes y devoluciones.
-4. Como administrador, quiero una alerta cuando una variante baje de su existencia mínima.
+4. Como administrador, quiero una alerta cuando una variante baje de su existencia mínima. La alerta está en el Inicio (con `inventario.ver`): cuenta las tallas agotadas y las que están bajo mínimo, y muestra las 5 más urgentes (primero las agotadas, luego las de menos pares). Solo avisan las tallas activas de productos activos, y una existencia mínima de 0 significa "no me avises".
 
 ### Proveedores y compras
 

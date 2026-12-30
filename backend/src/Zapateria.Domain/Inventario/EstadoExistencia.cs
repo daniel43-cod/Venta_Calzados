@@ -22,4 +22,12 @@ public static class ReglaEstadoExistencia
         cantidad == 0 ? EstadoExistencia.Agotado
         : cantidad <= existenciaMinima ? EstadoExistencia.BajoMinimo
         : EstadoExistencia.Disponible;
+
+    /// <summary>
+    /// Si la talla aparece en la alerta de existencias bajas: agotada o bajo mínimo, siempre que tenga existencia mínima.
+    /// Una existencia mínima de 0 significa "no me avises" (por ejemplo, una talla que no se va a reponer).
+    /// La consulta de la alerta repite esta misma regla en SQL (ver AlertaExistencias).
+    /// </summary>
+    public static bool HayQueReponer(int cantidad, int existenciaMinima) =>
+        existenciaMinima > 0 && cantidad <= existenciaMinima;
 }

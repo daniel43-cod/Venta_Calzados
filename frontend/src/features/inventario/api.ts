@@ -3,7 +3,14 @@ import { api } from '../../lib/api.ts'
 import type { Pagina } from '../../lib/listados.ts'
 import { TAMANO_PAGINA } from '../../lib/reglas.ts'
 import { parametrosInventario } from './consulta.ts'
-import type { AjusteRegistrado, ConsultaInventario, ExistenciasProducto, MovimientoResumen, SolicitudAjuste } from './tipos.ts'
+import type {
+  AjusteRegistrado,
+  ConsultaInventario,
+  ExistenciasProducto,
+  MovimientoResumen,
+  ResumenExistenciasBajas,
+  SolicitudAjuste,
+} from './tipos.ts'
 
 /** Todo lo del inventario cuelga de esta clave: al cambiar un producto o mover existencias se invalida entera. */
 export const CLAVE_INVENTARIO = ['inventario'] as const
@@ -23,6 +30,14 @@ export function useExistenciasProducto(productoId: number, habilitado: boolean) 
     queryKey: [...CLAVE_INVENTARIO, 'producto', productoId],
     queryFn: ({ signal }) => api<ExistenciasProducto>(`/inventario/productos/${productoId}`, { senal: signal }),
     enabled: habilitado,
+  })
+}
+
+/** Alerta de existencias bajas del Inicio (la tarjeta solo se muestra a quien puede ver el inventario). */
+export function useExistenciasBajas() {
+  return useQuery({
+    queryKey: [...CLAVE_INVENTARIO, 'existencias-bajas'],
+    queryFn: ({ signal }) => api<ResumenExistenciasBajas>('/inventario/existencias-bajas', { senal: signal }),
   })
 }
 

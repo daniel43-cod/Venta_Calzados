@@ -51,3 +51,19 @@ export type SolicitudAjuste = { tipo: TipoAjuste; cantidad: number; motivo: stri
 
 /** Cómo quedó la talla: pares después y cuántos entraron (+) o salieron (−). */
 export type AjusteRegistrado = { existenciaDespues: number; diferencia: number }
+
+/** GET /inventario/existencias-bajas: la alerta del Inicio (las tallas con mínimo 0 no avisan). */
+export type ResumenExistenciasBajas = { agotadas: number; bajoMinimo: number; tallas: TallaPorReponer[] }
+
+/** Una talla que hay que volver a comprar; llegan primero las agotadas y después las de menos pares. */
+export type TallaPorReponer = {
+  productoId: number
+  producto: string
+  urlMiniatura: string | null
+  varianteId: number
+  talla: number
+  sku: string
+  cantidad: number
+  existenciaMinima: number
+  estado: EstadoExistencia
+}

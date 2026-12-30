@@ -132,6 +132,44 @@ public class InventarioApiTests(PostgresFixture postgres, RustfsFixture rustfs) 
     }
 
     [Fact]
+    public async Task La_alerta_cuenta_lo_agotado_y_bajo_minimo_y_muestra_primero_lo_mas_urgente()
+    {
+        var dueno = await ClienteConSesionAsync();
+        var runner = await CrearProductoAsync("Runner X", "RX", (38, 2, 0), (39, 0, 0), (40, 2, 5), (41, 3, 2));
+        var bota = await CrearProductoAsync("Bota", "BO", (40, 1, 1));
+        var inactivo = await CrearProductoAsync("Inactivo", "IN", (40, 2, 0));
+        await DarParesAsync(runner, 40, 5, 100m);
+        await DarParesAsync(runner, 41, 2, 100m);
+        await DarParesAsync(bota, 40, 1, 100m);
+        await ConDbAsync(db => db.Database.ExecuteSqlRawAsync(
+            "UPDATE productos SET activo = false WHERE id = {0}", [inactivo], CancellationToken));
+
+        var alerta = (await dueno.GetFromJsonAsync<ResumenExistenciasBajas>("/api/inventario/existencias-bajas", Json, CancellationToken))!;
+
+        // La 39 (mínimo 0), la 40 con pares de sobra y el producto inactivo no avisan.
+        Assert.Equal((1, 2), (alerta.Agotadas, alerta.BajoMinimo));
+        Assert.Equal(
+            [("RX-38", 0, EstadoExistencia.Agotado), ("BO-40", 1, EstadoExistencia.BajoMinimo), ("RX-41", 2, EstadoExistencia.BajoMinimo)],
+            alerta.Tallas.Select(t => (t.Sku, t.Cantidad, t.Estado)));
+    }
+
+    [Fact]
+    public async Task La_alerta_muestra_solo_las_mas_urgentes_y_exige_inventario_ver()
+    {
+        var dueno = await ClienteConSesionAsync();
+        await CrearProductoAsync("Runner X", "RX", (36, 1, 0), (37, 1, 0), (38, 1, 0), (39, 1, 0), (40, 1, 0), (41, 1, 0));
+        await dueno.PostAsJsonAsync("/api/roles", new SolicitudRol("Solo catálogo", null, [Permisos.ProductosVer]), Json, CancellationToken);
+        var (sinPermiso, _) = await UsuarioConSesionAsync("catalogo1", "Solo catálogo");
+
+        var alerta = (await dueno.GetFromJsonAsync<ResumenExistenciasBajas>("/api/inventario/existencias-bajas", Json, CancellationToken))!;
+        var prohibida = await sinPermiso.GetAsync("/api/inventario/existencias-bajas", CancellationToken);
+
+        Assert.Equal(6, alerta.Agotadas);
+        Assert.Equal(AlertaExistencias.TallasEnLaAlerta, alerta.Tallas.Count);
+        Assert.Equal(HttpStatusCode.Forbidden, prohibida.StatusCode);
+    }
+
+    [Fact]
     public async Task Un_ajuste_de_salida_saca_los_pares_y_queda_en_el_historial_con_su_motivo()
     {
         var dueno = await ClienteConSesionAsync();

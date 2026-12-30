@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cantidadConSigno, resumenExistencias, textoExistencia } from './existencia.ts'
+import { cantidadConSigno, resumenExistencias, textoExistencia, textoTallasAgotadas, textoTallasBajoMinimo } from './existencia.ts'
 import type { ExistenciaTalla } from './tipos.ts'
 
 function talla(cantidad: number, estado: ExistenciaTalla['estado']): ExistenciaTalla {
@@ -29,5 +29,13 @@ describe('resumenExistencias', () => {
       bajoMinimo: 1,
       agotadas: 1,
     })
+  })
+})
+
+describe('totales de la alerta', () => {
+  it('concuerdan en singular y plural', () => {
+    expect(textoTallasAgotadas(1)).toBe('1 talla agotada')
+    expect(textoTallasAgotadas(3)).toBe('3 tallas agotadas')
+    expect(textoTallasBajoMinimo(2)).toBe('2 tallas bajo mínimo')
   })
 })

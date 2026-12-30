@@ -24,6 +24,12 @@ public sealed class InventarioController : ControllerBase
         [FromQuery] ConsultaInventario consulta, [FromServices] ExistenciasInventario caso, CancellationToken cancellationToken) =>
         Ok(await caso.ListarAsync(consulta, cancellationToken));
 
+    /// <summary>Alerta del Inicio: tallas agotadas o bajo mínimo (las de existencia mínima 0 no avisan).</summary>
+    [HttpGet("existencias-bajas")]
+    [ProducesResponseType<ResumenExistenciasBajas>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ExistenciasBajas([FromServices] AlertaExistencias caso, CancellationToken cancellationToken) =>
+        Ok(await caso.ObtenerAsync(cancellationToken));
+
     [HttpGet("productos/{id:long}")]
     [ProducesResponseType<ExistenciasProducto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

@@ -63,3 +63,18 @@ public sealed record SolicitudAjuste(TipoAjuste Tipo, int Cantidad, string Motiv
 
 /// <summary>Cómo quedó la talla: pares después del ajuste y cuántos entraron (+) o salieron (−).</summary>
 public sealed record AjusteRegistrado(int ExistenciaDespues, int Diferencia);
+
+/// <summary>Alerta del Inicio: cuántas tallas están agotadas o bajo mínimo, y las más urgentes.</summary>
+public sealed record ResumenExistenciasBajas(int Agotadas, int BajoMinimo, IReadOnlyList<TallaPorReponer> Tallas);
+
+/// <summary>Una talla que hay que volver a comprar, con lo necesario para mostrarla en la alerta.</summary>
+public sealed record TallaPorReponer(
+    long ProductoId,
+    string Producto,
+    string? UrlMiniatura,
+    long VarianteId,
+    int Talla,
+    string Sku,
+    int Cantidad,
+    int ExistenciaMinima,
+    EstadoExistencia Estado);
