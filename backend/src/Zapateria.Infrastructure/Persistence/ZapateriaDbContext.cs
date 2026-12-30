@@ -35,6 +35,9 @@ public class ZapateriaDbContext(DbContextOptions<ZapateriaDbContext> options) : 
         // pg_trgm: índices de trigramas para buscar por parte del nombre o del SKU.
         modelBuilder.HasPostgresExtension("pg_trgm");
 
+        // btree_gist: la restricción de exclusión del código de barras compara texto y números con un índice GiST.
+        modelBuilder.HasPostgresExtension("btree_gist");
+
         // Correlativo de los códigos de barras internos (EAN-13 con prefijo 2). Una secuencia no repite números
         // aunque dos personas generen códigos al mismo tiempo.
         modelBuilder.HasSequence<long>(NombreSecuenciaCodigosBarras).StartsAt(1).HasMax(CodigoBarras.CorrelativoMaximo);

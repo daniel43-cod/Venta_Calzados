@@ -39,7 +39,7 @@ public sealed class GestionVariantes(
 
         var sku = Sku.Normalizar(solicitud.Sku);
         var codigo = CodigoBarras.Normalizar(solicitud.CodigoBarras);
-        if (await EnUsoAsync(sku, codigo, varianteId, cancellationToken) is { } enUso)
+        if (await EnUsoAsync(sku, codigo, productoId, varianteId, cancellationToken) is { } enUso)
         {
             return enUso;
         }
@@ -117,14 +117,15 @@ public sealed class GestionVariantes(
             ? new CodigoBarrasGenerado(codigo)
             : ErroresProductos.SinCodigosLibres;
 
-    private async Task<Error?> EnUsoAsync(string sku, string? codigo, long varianteId, CancellationToken cancellationToken)
+    /// <summary>El SKU es único en todo el catálogo; el código de barras solo no se repite en otro producto (sus tallas pueden compartirlo).</summary>
+    private async Task<Error?> EnUsoAsync(string sku, string? codigo, long productoId, long varianteId, CancellationToken cancellationToken)
     {
         if (await db.ProductoVariantes.AnyAsync(v => v.Sku == sku && v.Id != varianteId, cancellationToken))
         {
             return ErroresCatalogo.SkuRepetido(sku);
         }
 
-        return codigo is not null && await db.ProductoVariantes.AnyAsync(v => v.CodigoBarras == codigo && v.Id != varianteId, cancellationToken)
+        return codigo is not null && await db.ProductoVariantes.AnyAsync(v => v.CodigoBarras == codigo && v.ProductoId != productoId, cancellationToken)
             ? ErroresCatalogo.CodigoBarrasRepetido(codigo)
             : null;
     }

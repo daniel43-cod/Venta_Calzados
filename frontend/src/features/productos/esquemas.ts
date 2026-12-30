@@ -92,18 +92,6 @@ const tallaInicial = z.object({
   origenCodigoBarras,
 })
 
-export const MENSAJE_CODIGO_EN_OTRA_TALLA = 'Ese código ya lo pusiste en otra talla; cada talla lleva su propio código de barras.'
-
-/** Marca el error en el campo de la talla que repite el código (la primera que lo usa queda bien). */
-function codigosSinRepetir(tallas: { codigoBarras: string }[], contexto: z.RefinementCtx): void {
-  const vistos = new Set<string>()
-  tallas.forEach(({ codigoBarras }, i) => {
-    if (codigoBarras === '') return
-    if (vistos.has(codigoBarras)) contexto.addIssue({ code: 'custom', path: [i, 'codigoBarras'], message: MENSAJE_CODIGO_EN_OTRA_TALLA })
-    vistos.add(codigoBarras)
-  })
-}
-
 /** Datos generales del producto: los mismos al crearlo y al editarlo, con las mismas reglas. */
 export const esquemaDatosProducto = z.object({
   nombre: z
@@ -137,8 +125,7 @@ export const esquemaNuevoProducto = esquemaDatosProducto.extend({
     .array(tallaInicial)
     .min(1, 'Elige al menos una talla.')
     .max(TALLAS_MAXIMAS_POR_LOTE, `Máximo ${TALLAS_MAXIMAS_POR_LOTE} tallas por vez.`)
-    .refine((tallas) => new Set(tallas.map((t) => t.tallaId)).size === tallas.length, 'Cada talla va una sola vez.')
-    .superRefine(codigosSinRepetir),
+    .refine((tallas) => new Set(tallas.map((t) => t.tallaId)).size === tallas.length, 'Cada talla va una sola vez.'),
   /** En el formulario empieza vacía (null); al validar debe ser un archivo. */
   imagen: z
     .instanceof(File)

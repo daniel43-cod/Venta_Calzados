@@ -118,19 +118,15 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
     }
 
     [Fact]
-    public async Task Un_codigo_de_fabrica_mal_escrito_o_repetido_entre_tallas_responde_400()
+    public async Task Un_codigo_de_fabrica_mal_escrito_responde_400()
     {
         var dueno = await DuenoAsync();
-        var tallas = await TallaIdsAsync(dueno, 40, 41);
+        var tallas = await TallaIdsAsync(dueno, 40);
 
         var malEscrito = await CrearProductoAsync(
             dueno, "RX", ImagenesDePrueba.Png(100, 100), tallas: [new TallaInicial(tallas[0], 1, "7501234567890")]);
-        var repetido = await CrearProductoAsync(
-            dueno, "RX", ImagenesDePrueba.Png(100, 100),
-            tallas: [new TallaInicial(tallas[0], 1, "7501234567893"), new TallaInicial(tallas[1], 1, "7501234567893")]);
 
         Assert.Contains("tallas[0].codigoBarras", (await LeerAsync<Problema>(malEscrito)).Errors!.Keys);
-        Assert.Contains("tallas", (await LeerAsync<Problema>(repetido)).Errors!.Keys);
         Assert.Empty(await ListarAsync(dueno, ""));
     }
 
@@ -373,7 +369,27 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
     }
 
     [Fact]
-    public async Task Sku_y_codigo_de_barras_son_unicos_en_todo_el_catalogo()
+    public async Task Las_tallas_de_un_producto_pueden_compartir_el_codigo_de_su_caja()
+    {
+        var dueno = await DuenoAsync();
+        var tallas = await TallaIdsAsync(dueno, 40, 41, 42);
+
+        var respuesta = await CrearProductoAsync(
+            dueno,
+            "RX",
+            ImagenesDePrueba.Png(100, 100),
+            tallas: [new TallaInicial(tallas[0], 1, "4006381333931"), new TallaInicial(tallas[1], 1, "4006381333931"), new TallaInicial(tallas[2], 1)]);
+
+        Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
+        var producto = await LeerAsync<ProductoDetalle>(respuesta);
+        var talla42 = producto.Variantes.Single(v => v.Talla.Numero == 42);
+        var compartir = await ActualizarVarianteAsync(dueno, producto.Id, talla42.Id, talla42.Sku, "4006381333931");
+        Assert.Equal(HttpStatusCode.OK, compartir.StatusCode);
+        Assert.All((await LeerAsync<ProductoDetalle>(compartir)).Variantes, v => Assert.Equal("4006381333931", v.CodigoBarras));
+    }
+
+    [Fact]
+    public async Task El_sku_es_unico_en_todo_el_catalogo_y_el_codigo_de_barras_no_se_repite_en_otro_producto()
     {
         var dueno = await DuenoAsync();
         var (primero, varianteA) = await ProductoConVarianteAsync(dueno, "AA");

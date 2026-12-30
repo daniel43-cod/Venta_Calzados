@@ -42,9 +42,13 @@ internal sealed class ProductoVarianteConfiguracion : IEntityTypeConfiguration<P
             medidas.Property(m => m.Descripcion).HasColumnName("descripcion_medidas").HasMaxLength(Medidas.DescripcionLongitudMaxima);
         });
 
-        // Únicos que exige la regla. Además, el código de barras se busca en cada escaneo y el SKU al teclearlo.
+        // Único que exige la regla; además, el SKU se busca al teclearlo.
         builder.HasIndex(v => v.Sku).IsUnique();
-        builder.HasIndex(v => v.CodigoBarras).IsUnique();
+
+        // El código de barras no tiene índice aquí: lo cubre la restricción de exclusión
+        // ex_producto_variantes_codigo_barras (migración CodigoBarrasPorProducto). Impide que dos productos compartan
+        // un código (sus tallas sí pueden) y su índice GiST responde la búsqueda de cada escaneo.
+        // EF Core no modela restricciones de exclusión: vive solo en la migración.
 
         // Búsqueda por parte del SKU ("NEG-40"): mismo motivo que el nombre del producto.
         builder.HasIndex(v => v.Sku, "ix_producto_variantes_sku_trgm")

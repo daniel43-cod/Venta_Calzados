@@ -81,11 +81,11 @@ public class SolicitudCrearProductoValidatorTests
     }
 
     [Fact]
-    public void Un_codigo_de_fabrica_no_se_repite_en_dos_tallas()
+    public void Las_tallas_pueden_compartir_el_codigo_de_fabrica_de_su_caja()
     {
         var solicitud = Solicitud(new TallaInicial(1, 1, "7501234567893"), new TallaInicial(2, 1, " 7501234567893"), new TallaInicial(3, 1));
 
-        Assert.Equal(["Tallas"], Campos(solicitud));
+        Assert.True(_validador.Validate(solicitud).IsValid);
     }
 
     [Fact]

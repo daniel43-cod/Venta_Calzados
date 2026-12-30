@@ -21,6 +21,7 @@ namespace Zapateria.Infrastructure.Persistence.Migraciones
                 .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "citext");
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -398,10 +399,6 @@ namespace Zapateria.Infrastructure.Persistence.Migraciones
 
                     b.HasKey("Id")
                         .HasName("pk_producto_variantes");
-
-                    b.HasIndex("CodigoBarras")
-                        .IsUnique()
-                        .HasDatabaseName("ix_producto_variantes_codigo_barras");
 
                     b.HasIndex("Sku")
                         .IsUnique()
