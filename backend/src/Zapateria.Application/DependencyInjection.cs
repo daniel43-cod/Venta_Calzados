@@ -7,6 +7,7 @@ using Zapateria.Application.Catalogo.Productos;
 using Zapateria.Application.Compras.Proveedores;
 using Zapateria.Application.Compras.Registro;
 using Zapateria.Application.Inventario;
+using Zapateria.Application.Inventario.Revision;
 using Zapateria.Application.Usuarios;
 using Zapateria.Application.Usuarios.Autenticacion;
 using Zapateria.Application.Usuarios.Gestion;
@@ -43,6 +44,8 @@ public static class DependencyInjection
         services.AddScoped<ExistenciasInventario>();
         services.AddScoped<HistorialMovimientos>();
         services.AddScoped<AlertaExistencias>();
+        services.AddScoped<RevisarInventario>();
+        services.AddScoped<ConsultaRevisiones>();
         services.AddScoped<RegistrarAjuste>();
 
         // Compras

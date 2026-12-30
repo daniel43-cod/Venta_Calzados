@@ -8,7 +8,9 @@ import type {
   ConsultaInventario,
   ExistenciasProducto,
   MovimientoResumen,
+  EstadoRevisionInventario,
   ResumenExistenciasBajas,
+  RevisionInventario,
   SolicitudAjuste,
 } from './tipos.ts'
 
@@ -59,5 +61,24 @@ export function useRegistrarAjuste(varianteId: number) {
     mutationFn: (solicitud: SolicitudAjuste) =>
       api<AjusteRegistrado>(`/inventario/variantes/${varianteId}/ajustes`, { metodo: 'POST', cuerpo: solicitud }),
     onSuccess: () => cliente.invalidateQueries({ queryKey: CLAVE_INVENTARIO }),
+  })
+}
+
+const CLAVE_REVISION = [...CLAVE_INVENTARIO, 'revision'] as const
+
+/** La última revisión del inventario (la tarjeta solo se muestra a quien tiene inventario.revisar). */
+export function useRevisionInventario() {
+  return useQuery({
+    queryKey: CLAVE_REVISION,
+    queryFn: ({ signal }) => api<EstadoRevisionInventario>('/inventario/revisiones/ultima', { senal: signal }),
+  })
+}
+
+/** Revisar ahora, sin esperar a la noche. La respuesta es la nueva última revisión. */
+export function useRevisarInventario() {
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<RevisionInventario>('/inventario/revisiones', { metodo: 'POST' }),
+    onSuccess: (revision) => cliente.setQueryData<EstadoRevisionInventario>(CLAVE_REVISION, { ultima: revision }),
   })
 }

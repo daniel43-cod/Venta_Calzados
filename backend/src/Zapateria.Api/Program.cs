@@ -6,6 +6,7 @@ using Serilog;
 using Zapateria.Api.Comandos;
 using Zapateria.Api.Comun;
 using Zapateria.Api.Seguridad;
+using Zapateria.Api.Tareas;
 using Zapateria.Application;
 using Zapateria.Application.Abstracciones;
 using Zapateria.Infrastructure;
@@ -26,6 +27,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUsuarioActual, UsuarioActualHttp>();
 builder.Services.AddSeguridadApi(builder.Configuration);
+builder.Services.AddHostedService<RevisionNocturnaInventario>();
 
 builder.Services
     .AddControllers(opciones =>

@@ -28,6 +28,8 @@ public interface IZapateriaDbContext
     DbSet<Proveedor> Proveedores { get; }
     DbSet<Compra> Compras { get; }
     DbSet<CompraDetalle> CompraDetalles { get; }
+    DbSet<RevisionInventario> RevisionesInventario { get; }
+    DbSet<DiferenciaInventario> DiferenciasInventario { get; }
 
     /// <summary>Para transacciones explícitas (operaciones de varios pasos que deben quedar completas o no quedar).</summary>
     DatabaseFacade Database { get; }

@@ -42,6 +42,7 @@ Se proponen cuatro roles, más el Superadministrador que se describe abajo. Los 
 | Anular compras confirmadas (`compras.anular`; saca sus pares del inventario) | Sí | No | Solo si el administrador le asigna el permiso | No |
 | Ajustar inventario (conteos, mermas) | Sí | No | Solo si el administrador le asigna el permiso | No |
 | Ver el costo promedio de cada talla (`inventario.ver_costos`) | Sí | No | Solo si el administrador le asigna el permiso | No |
+| Ver la revisión nocturna del inventario y pedir una revisión (`inventario.revisar`) | Sí | No | No | No |
 | Registrar ventas en tienda | Sí | Sí | No | No |
 | Gestionar pedidos en línea y envíos | Sí | Sí | Sí | No |
 | Ver reportes | Sí | Solo sus ventas | Solo inventario | No |
@@ -60,7 +61,7 @@ En el panel, los permisos se agrupan por módulo: Seguridad, Catálogo, Inventar
 - Al usuario superadministrador nadie lo puede desactivar, cambiar de rol ni cambiarle la contraseña; solo él cambia la suya.
 - Solo el superadministrador puede crear, editar, desactivar y restablecer la contraseña de los administradores, y asignar el rol Administrador.
 - El rol Administrador también es de sistema (no se renombra, desactiva ni borra). Por defecto tiene todos los permisos, pero el superadministrador puede quitarle o devolverle permisos. Cuando una entrega futura agrega un permiso nuevo, el rol Administrador lo recibe automáticamente la primera vez que aparece; los permisos que el superadministrador le quitó siguen quitados; nadie más puede cambiar los permisos de ese rol.
-- Los permisos `usuarios.gestionar` y `roles.gestionar` solo pueden estar en el rol Administrador (el superadministrador los tiene siempre); ningún rol normal puede recibirlos. Un administrador no crea administradores: gestiona a los usuarios de roles normales y los permisos de los roles normales.
+- Los permisos `usuarios.gestionar`, `roles.gestionar` e `inventario.revisar` solo pueden estar en el rol Administrador (el superadministrador los tiene siempre); ningún rol normal puede recibirlos. Un administrador no crea administradores: gestiona a los usuarios de roles normales y los permisos de los roles normales.
 - Un administrador gestiona al resto de usuarios, pero no puede tocar a otros administradores ni al superadministrador, ni dar a un rol permisos que él mismo no tiene. En la lista de usuarios, los usuarios que alguien no puede gestionar no se le muestran.
 - Nadie puede desactivarse ni cambiarse el rol a sí mismo. Cada usuario puede editar sus propios datos (nombre, apellido y teléfono); su nombre de usuario solo lo cambia quien lo gestiona, y su propia contraseña solo se cambia desde Mi cuenta, escribiendo la actual.
 - Si el superadministrador olvida su contraseña, se restablece con un comando en el servidor que solo puede ejecutar el desarrollador, así el sistema nunca queda sin dueño.

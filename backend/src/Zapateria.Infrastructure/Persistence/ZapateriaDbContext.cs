@@ -27,6 +27,8 @@ public class ZapateriaDbContext(DbContextOptions<ZapateriaDbContext> options) : 
     public DbSet<Proveedor> Proveedores => Set<Proveedor>();
     public DbSet<Compra> Compras => Set<Compra>();
     public DbSet<CompraDetalle> CompraDetalles => Set<CompraDetalle>();
+    public DbSet<RevisionInventario> RevisionesInventario => Set<RevisionInventario>();
+    public DbSet<DiferenciaInventario> DiferenciasInventario => Set<DiferenciaInventario>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

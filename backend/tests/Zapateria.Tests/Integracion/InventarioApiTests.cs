@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Zapateria.Application.Comun;
 using Zapateria.Application.Inventario;
+using Zapateria.Application.Inventario.Revision;
 using Zapateria.Application.Usuarios.Roles;
 using Zapateria.Domain.Catalogo;
 using Zapateria.Domain.Compras;
@@ -170,6 +171,61 @@ public class InventarioApiTests(PostgresFixture postgres, RustfsFixture rustfs) 
     }
 
     [Fact]
+    public async Task Sin_revisiones_la_ultima_viene_vacia_y_al_revisar_todo_cuadra_a_nombre_de_quien_la_pidio()
+    {
+        var dueno = await ClienteConSesionAsync();
+        var id = await CrearProductoAsync("Runner X", "RX", (40, 2, 0), (41, 2, 0));
+        await DarParesAsync(id, 40, 5, 100m);
+
+        var antes = await UltimaRevisionAsync(dueno);
+        var respuesta = await dueno.PostAsync("/api/inventario/revisiones", null, CancellationToken);
+        var revision = await LeerAsync<RevisionResumen>(respuesta);
+        var despues = await UltimaRevisionAsync(dueno);
+
+        Assert.Null(antes.Ultima);
+        Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
+        Assert.Equal((2, false, "Dueño Ceniza"), (revision.TallasRevisadas, revision.Automatica, revision.RealizadaPor));
+        Assert.Empty(revision.Diferencias);
+        Assert.Equal(revision.Id, despues.Ultima!.Id);
+    }
+
+    [Fact]
+    public async Task La_revision_senala_las_tallas_cuyos_pares_no_cuadran_con_sus_movimientos()
+    {
+        var dueno = await ClienteConSesionAsync();
+        var id = await CrearProductoAsync("Runner X", "RX", (39, 2, 0), (40, 2, 0), (41, 2, 0));
+        await DarParesAsync(id, 39, 3, 100m);
+        var talla40 = await DarParesAsync(id, 40, 5, 100m);
+        var talla41 = await VarianteIdAsync(id, 41);
+        // Alguien cambió la existencia en la base sin registrar un movimiento.
+        await ConDbAsync(db => db.Database.ExecuteSqlRawAsync(
+            "UPDATE existencias SET cantidad = CASE producto_variante_id WHEN {0} THEN 4 ELSE 2 END WHERE producto_variante_id IN ({0}, {1})",
+            [talla40, talla41], CancellationToken));
+
+        var revision = await LeerAsync<RevisionResumen>(await dueno.PostAsync("/api/inventario/revisiones", null, CancellationToken));
+
+        Assert.Equal(3, revision.TallasRevisadas);
+        Assert.Equal(
+            [("RX-40", 4, 5, (int?)5), ("RX-41", 2, 0, (int?)null)],
+            revision.Diferencias.Select(d => (d.Sku, d.Existencia, d.SumaMovimientos, d.UltimaExistenciaDespues)));
+        Assert.All(revision.Diferencias, d => Assert.Equal(("Runner X", id), (d.Producto, d.ProductoId)));
+    }
+
+    [Fact]
+    public async Task La_revision_es_solo_de_administracion()
+    {
+        await ClienteConSesionAsync();
+        var (admin, _) = await UsuarioConSesionAsync("admin1", "Administrador");
+        var (vendedor, _) = await UsuarioConSesionAsync("vendedor1", "Vendedor");
+
+        var delAdmin = await admin.PostAsync("/api/inventario/revisiones", null, CancellationToken);
+        var delVendedor = await vendedor.GetAsync("/api/inventario/revisiones/ultima", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Created, delAdmin.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, delVendedor.StatusCode);
+    }
+
+    [Fact]
     public async Task Un_ajuste_de_salida_saca_los_pares_y_queda_en_el_historial_con_su_motivo()
     {
         var dueno = await ClienteConSesionAsync();
@@ -256,6 +312,9 @@ public class InventarioApiTests(PostgresFixture postgres, RustfsFixture rustfs) 
             .Where(v => v.ProductoId == productoId && v.Talla.Numero == talla)
             .Select(v => v.Id)
             .SingleAsync(CancellationToken));
+
+    private static async Task<EstadoRevisionInventario> UltimaRevisionAsync(HttpClient cliente) =>
+        (await cliente.GetFromJsonAsync<EstadoRevisionInventario>("/api/inventario/revisiones/ultima", Json, CancellationToken))!;
 
     private static List<string> Nombres(Pagina<ExistenciasProducto> pagina) => pagina.Elementos.Select(p => p.Nombre).ToList();
 

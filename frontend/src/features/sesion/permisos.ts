@@ -10,6 +10,7 @@ export const Permisos = {
   InventarioVer: 'inventario.ver',
   InventarioAjustar: 'inventario.ajustar',
   InventarioVerCostos: 'inventario.ver_costos',
+  InventarioRevisar: 'inventario.revisar',
   ComprasGestionar: 'compras.gestionar',
   ComprasAnular: 'compras.anular',
 } as const
@@ -17,4 +18,8 @@ export const Permisos = {
 export type Permiso = (typeof Permisos)[keyof typeof Permisos]
 
 /** Solo el rol Administrador puede tenerlos (Permisos.ExclusivosDeAdministracion en la API). */
-export const EXCLUSIVOS_DE_ADMINISTRACION: readonly string[] = [Permisos.UsuariosGestionar, Permisos.RolesGestionar]
+export const EXCLUSIVOS_DE_ADMINISTRACION: readonly string[] = [
+  Permisos.UsuariosGestionar,
+  Permisos.RolesGestionar,
+  Permisos.InventarioRevisar,
+]

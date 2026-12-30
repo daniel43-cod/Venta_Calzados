@@ -67,3 +67,28 @@ export type TallaPorReponer = {
   existenciaMinima: number
   estado: EstadoExistencia
 }
+
+/** GET /inventario/revisiones/ultima: null si todavía no se ha revisado nunca. */
+export type EstadoRevisionInventario = { ultima: RevisionInventario | null }
+
+/** Una revisión del inventario: la nocturna (sin usuario) o la que alguien pidió desde el panel. */
+export type RevisionInventario = {
+  id: number
+  realizadaEn: string
+  automatica: boolean
+  realizadaPor: string | null
+  tallasRevisadas: number
+  diferencias: DiferenciaInventario[]
+}
+
+/** Una talla que no cuadró: sus pares guardados contra lo que suman sus movimientos y lo que dejó el último. */
+export type DiferenciaInventario = {
+  productoId: number
+  producto: string
+  varianteId: number
+  talla: number
+  sku: string
+  existencia: number
+  sumaMovimientos: number
+  ultimaExistenciaDespues: number | null
+}

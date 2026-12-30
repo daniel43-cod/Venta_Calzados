@@ -714,6 +714,64 @@ namespace Zapateria.Infrastructure.Persistence.Migraciones
                         });
                 });
 
+            modelBuilder.Entity("Zapateria.Domain.Inventario.DiferenciaInventario", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actualizado_en");
+
+                    b.Property<long?>("ActualizadoPor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("actualizado_por");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<long?>("CreadoPor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creado_por");
+
+                    b.Property<int>("Existencia")
+                        .HasColumnType("integer")
+                        .HasColumnName("existencia");
+
+                    b.Property<long>("ProductoVarianteId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("producto_variante_id");
+
+                    b.Property<long>("RevisionInventarioId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision_inventario_id");
+
+                    b.Property<int>("SumaMovimientos")
+                        .HasColumnType("integer")
+                        .HasColumnName("suma_movimientos");
+
+                    b.Property<int?>("UltimaExistenciaDespues")
+                        .HasColumnType("integer")
+                        .HasColumnName("ultima_existencia_despues");
+
+                    b.HasKey("Id")
+                        .HasName("pk_diferencias_inventario");
+
+                    b.HasIndex("ProductoVarianteId")
+                        .HasDatabaseName("ix_diferencias_inventario_producto_variante_id");
+
+                    b.HasIndex("RevisionInventarioId", "ProductoVarianteId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_diferencias_inventario_revision_inventario_id_producto_vari");
+
+                    b.ToTable("diferencias_inventario", (string)null);
+                });
+
             modelBuilder.Entity("Zapateria.Domain.Inventario.Existencia", b =>
                 {
                     b.Property<long>("Id")
@@ -849,6 +907,50 @@ namespace Zapateria.Infrastructure.Persistence.Migraciones
                             t.HasCheckConstraint("ck_movimientos_inventario_existencia_despues", "existencia_despues >= 0");
 
                             t.HasCheckConstraint("ck_movimientos_inventario_tipo", "tipo IN ('compra', 'ajuste', 'anulacion')");
+                        });
+                });
+
+            modelBuilder.Entity("Zapateria.Domain.Inventario.RevisionInventario", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actualizado_en");
+
+                    b.Property<long?>("ActualizadoPor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("actualizado_por");
+
+                    b.Property<bool>("Automatica")
+                        .HasColumnType("boolean")
+                        .HasColumnName("automatica");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<long?>("CreadoPor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creado_por");
+
+                    b.Property<int>("TallasRevisadas")
+                        .HasColumnType("integer")
+                        .HasColumnName("tallas_revisadas");
+
+                    b.HasKey("Id")
+                        .HasName("pk_revisiones_inventario");
+
+                    b.ToTable("revisiones_inventario", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_revisiones_inventario_quien", "automatica = (creado_por IS NULL)");
+
+                            t.HasCheckConstraint("ck_revisiones_inventario_tallas_revisadas", "tallas_revisadas >= 0");
                         });
                 });
 
@@ -1228,6 +1330,23 @@ namespace Zapateria.Infrastructure.Persistence.Migraciones
                         .HasConstraintName("fk_compra_detalles_producto_variantes_producto_variante_id");
                 });
 
+            modelBuilder.Entity("Zapateria.Domain.Inventario.DiferenciaInventario", b =>
+                {
+                    b.HasOne("Zapateria.Domain.Catalogo.ProductoVariante", null)
+                        .WithMany()
+                        .HasForeignKey("ProductoVarianteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_diferencias_inventario_producto_variantes_producto_variante");
+
+                    b.HasOne("Zapateria.Domain.Inventario.RevisionInventario", null)
+                        .WithMany("Diferencias")
+                        .HasForeignKey("RevisionInventarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_diferencias_inventario_revisiones_inventario_revision_inven");
+                });
+
             modelBuilder.Entity("Zapateria.Domain.Inventario.Existencia", b =>
                 {
                     b.HasOne("Zapateria.Domain.Catalogo.ProductoVariante", null)
@@ -1316,6 +1435,11 @@ namespace Zapateria.Infrastructure.Persistence.Migraciones
             modelBuilder.Entity("Zapateria.Domain.Compras.Compra", b =>
                 {
                     b.Navigation("Detalles");
+                });
+
+            modelBuilder.Entity("Zapateria.Domain.Inventario.RevisionInventario", b =>
+                {
+                    b.Navigation("Diferencias");
                 });
 
             modelBuilder.Entity("Zapateria.Domain.Seguridad.Rol", b =>
