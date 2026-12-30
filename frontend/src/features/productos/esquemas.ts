@@ -259,19 +259,32 @@ export function solicitudVariante(datos: DatosVariante, original: VarianteDetall
 
 const MENSAJE_SIN_TALLAS = 'Elige al menos una talla.'
 
-/** Tallas nuevas para un producto que ya existe: todas con la misma existencia mínima y, si se escribe, el mismo precio. */
+/**
+ * Tallas nuevas para un producto que ya existe: todas con la misma existencia mínima y, si se escriben,
+ * el mismo precio y el mismo código de barras (el de su caja o uno generado).
+ */
 export const esquemaAgregarTallas = z.object({
   tallaIds: z.array(z.number().int().positive()).min(1, MENSAJE_SIN_TALLAS).max(TALLAS_MAXIMAS_POR_LOTE),
   /** Vacío: cada talla nueva toma el precio base del producto. */
   precio: montoOpcional(PRECIO_MAXIMO, MENSAJE_PRECIO),
   existenciaMinima,
+  /** Vacío: el sistema genera uno distinto para cada talla. */
+  codigoBarras,
+  origenCodigoBarras,
 })
 
 export type FormularioAgregarTallas = z.input<typeof esquemaAgregarTallas>
 export type DatosAgregarTallas = z.output<typeof esquemaAgregarTallas>
 
 export function solicitudAgregarTallas(datos: DatosAgregarTallas): SolicitudAgregarVariantes {
-  return { tallaIds: datos.tallaIds, precio: numeroOpcional(datos.precio), existenciaMinima: datos.existenciaMinima }
+  const codigoBarras = textoONulo(datos.codigoBarras)
+  return {
+    tallaIds: datos.tallaIds,
+    precio: numeroOpcional(datos.precio),
+    existenciaMinima: datos.existenciaMinima,
+    codigoBarras,
+    origenCodigoBarras: codigoBarras === null ? null : datos.origenCodigoBarras,
+  }
 }
 
 /** El mismo precio para varias tallas del producto (por ejemplo, de la 37 a la 42). */

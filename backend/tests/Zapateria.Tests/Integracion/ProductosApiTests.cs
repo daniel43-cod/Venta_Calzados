@@ -389,6 +389,44 @@ public class ProductosApiTests(PostgresFixture postgres, RustfsFixture rustfs) :
     }
 
     [Fact]
+    public async Task Un_mismo_codigo_generado_se_puede_poner_en_todas_las_tallas()
+    {
+        var dueno = await DuenoAsync();
+        var tallas = await TallaIdsAsync(dueno, 40, 41, 42);
+        var generado = await LeerAsync<CodigoBarrasGenerado>(await dueno.PostAsync("/api/productos/codigos-barras-generados", null, CancellationToken));
+
+        var respuesta = await CrearProductoAsync(
+            dueno, "RX", ImagenesDePrueba.Png(100, 100),
+            tallas: [.. tallas.Select(id => new TallaInicial(id, 1, generado.Codigo, OrigenCodigoBarras.Generado))]);
+
+        Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
+        Assert.All(
+            (await LeerAsync<ProductoDetalle>(respuesta)).Variantes,
+            v => Assert.Equal((generado.Codigo, (OrigenCodigoBarras?)OrigenCodigoBarras.Generado), (v.CodigoBarras, v.OrigenCodigoBarras)));
+    }
+
+    [Fact]
+    public async Task Las_tallas_que_se_agregan_pueden_llevar_el_codigo_de_las_otras_pero_no_el_de_otro_producto()
+    {
+        var dueno = await DuenoAsync();
+        var (producto, talla40) = await ProductoConVarianteAsync(dueno, "RX");
+        var (_, deOtro) = await ProductoConVarianteAsync(dueno, "BB");
+        var nuevas = await TallaIdsAsync(dueno, 41, 42);
+
+        var ajeno = await dueno.PostAsJsonAsync(
+            $"/api/productos/{producto.Id}/variantes", new SolicitudAgregarVariantes(nuevas, null, 1, deOtro.CodigoBarras), Json, CancellationToken);
+        var compartido = await dueno.PostAsJsonAsync(
+            $"/api/productos/{producto.Id}/variantes",
+            new SolicitudAgregarVariantes(nuevas, null, 1, talla40.CodigoBarras, OrigenCodigoBarras.Generado),
+            Json,
+            CancellationToken);
+
+        Assert.Equal("variante.codigo_barras_repetido", (await LeerAsync<Problema>(ajeno)).Codigo);
+        Assert.Equal(HttpStatusCode.OK, compartido.StatusCode);
+        Assert.All((await LeerAsync<ProductoDetalle>(compartido)).Variantes, v => Assert.Equal(talla40.CodigoBarras, v.CodigoBarras));
+    }
+
+    [Fact]
     public async Task El_sku_es_unico_en_todo_el_catalogo_y_el_codigo_de_barras_no_se_repite_en_otro_producto()
     {
         var dueno = await DuenoAsync();

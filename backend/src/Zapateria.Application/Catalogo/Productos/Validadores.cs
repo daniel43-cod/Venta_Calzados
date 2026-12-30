@@ -69,6 +69,12 @@ public sealed class SolicitudAgregarVariantesValidator : AbstractValidator<Solic
             .WithMessage($"Máximo {VariantesNuevas.TallasMaximasPorLote} tallas por vez.");
         RuleFor(s => s.Precio!.Value).PrecioValido().When(s => s.Precio.HasValue).OverridePropertyName("precio");
         RuleFor(s => s.ExistenciaMinima).ExistenciaMinimaValida();
+        RuleFor(s => s.CodigoBarras).CodigoBarrasValido();
+        RuleFor(s => s.OrigenCodigoBarras).IsInEnum();
+        RuleFor(s => s.CodigoBarras)
+            .Must(CodigoBarras.EsInterno)
+            .When(s => s.OrigenCodigoBarras == OrigenCodigoBarras.Generado && CodigoBarras.EsValido(s.CodigoBarras))
+            .WithMessage($"Un código generado por el sistema tiene {CodigoBarras.LongitudEan13} dígitos y empieza con {CodigoBarras.PrefijoInterno}.");
     }
 }
 

@@ -6,8 +6,9 @@ using Zapateria.Domain.Common;
 namespace Zapateria.Application.Catalogo.Productos;
 
 /// <summary>
-/// Variantes (una por talla) de un producto. El SKU y el código de barras son únicos en todo el catálogo:
-/// aquí se revisa contra los demás productos; dentro del mismo producto lo revisa el dominio.
+/// Variantes (una por talla) de un producto. El SKU es único en todo el catálogo; el código de barras solo no se repite
+/// en otro producto (las tallas de uno pueden compartirlo). Aquí se revisa contra los demás productos; dentro del mismo
+/// producto, el SKU lo revisa el dominio.
 /// </summary>
 public sealed class GestionVariantes(
     IZapateriaDbContext db, ProductosCompletos productos, VariantesNuevas variantesNuevas, CodigosBarrasInternos codigosInternos)
@@ -20,7 +21,9 @@ public sealed class GestionVariantes(
             return ErroresProductos.NoEncontrado;
         }
 
-        var tallas = solicitud.TallaIds.Select(id => new TallaInicial(id, solicitud.ExistenciaMinima)).ToList();
+        var tallas = solicitud.TallaIds
+            .Select(id => new TallaInicial(id, solicitud.ExistenciaMinima, solicitud.CodigoBarras, solicitud.OrigenCodigoBarras))
+            .ToList();
         var nuevas = await variantesNuevas.ArmarAsync(
             productoId, producto.Codigo, solicitud.Precio ?? producto.PrecioBase, tallas, cancellationToken);
         return nuevas.EsExito

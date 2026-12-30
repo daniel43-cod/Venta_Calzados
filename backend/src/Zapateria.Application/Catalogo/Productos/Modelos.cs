@@ -122,12 +122,15 @@ public sealed record SolicitudCrearProducto(
 
 /// <summary>
 /// Crea una variante por cada talla elegida, con SKU propuesto.
-/// Sin precio, cada una toma el precio base del producto.
+/// Sin precio, cada una toma el precio base del producto. Con código de barras, todas lo comparten (el de su caja o uno
+/// pedido con "Generar"); sin él, el sistema genera uno propio para cada talla.
 /// </summary>
 public sealed record SolicitudAgregarVariantes(
     IReadOnlyList<long> TallaIds,
     decimal? Precio,
-    int ExistenciaMinima);
+    int ExistenciaMinima,
+    string? CodigoBarras = null,
+    OrigenCodigoBarras? OrigenCodigoBarras = null);
 
 public sealed record SolicitudVariante(
     string Sku,

@@ -111,7 +111,14 @@ export type SolicitudVariante = {
 }
 
 /** POST /productos/{id}/variantes: sin precio, cada talla nueva toma el precio base. */
-export type SolicitudAgregarVariantes = { tallaIds: number[]; precio: number | null; existenciaMinima: number }
+export type SolicitudAgregarVariantes = {
+  tallaIds: number[]
+  precio: number | null
+  existenciaMinima: number
+  /** El mismo para todas las tallas nuevas; null = uno generado distinto para cada una. */
+  codigoBarras: string | null
+  origenCodigoBarras: OrigenCodigoBarras | null
+}
 
 /** PUT /productos/{id}/variantes/precio: el mismo precio para varias tallas. */
 export type SolicitudPrecioVariantes = { varianteIds: number[]; precio: number }

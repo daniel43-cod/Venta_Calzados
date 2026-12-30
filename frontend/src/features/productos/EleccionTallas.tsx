@@ -74,10 +74,14 @@ export function EleccionTallas() {
                 <h3 className="text-[13px] font-semibold text-tinta">Cada talla</h3>
                 <ul className="mt-1 list-disc pl-4 text-xs text-gris">
                   <li>Existencia mínima: cuando queden estos pares o menos, la talla aparecerá como bajo mínimo.</li>
-                  <li>Código de barras: escanea el que trae la caja o toca Generar. Si lo dejas vacío, el sistema lo genera al guardar.</li>
+                  <li>
+                    Código de barras: escanea el que trae la caja o toca Generar. Varias tallas pueden llevar el mismo (el de su caja); al
+                    venderlas se elige la talla. Si lo dejas vacío, el sistema le genera uno propio al guardar.
+                  </li>
                 </ul>
               </div>
               <AplicarATodas />
+              <MismoCodigoParaTodas />
               <ul className="flex flex-col divide-y divide-borde-suave rounded-xl border border-borde-suave">
                 {fields.map((campo, i) => (
                   <FilaTalla key={campo.id} indice={i} numero={numeroDe(campo.tallaId)} total={fields.length} />
@@ -89,11 +93,6 @@ export function EleccionTallas() {
       )}
     </Tarjeta>
   )
-}
-
-/** Al cambiar un código se revisan los de las otras tallas: así el aviso de "repetido" se va al corregir cualquiera de los dos. */
-function otrosCodigos(indice: number, total: number): `tallas.${number}.codigoBarras`[] {
-  return Array.from({ length: total }, (_, j) => j).filter((j) => j !== indice).map((j) => `tallas.${j}.codigoBarras` as const)
 }
 
 type PropsFila = { indice: number; numero: number | undefined; total: number }
@@ -166,7 +165,6 @@ function CodigoDeTalla({ indice, total }: { indice: number; total: number }) {
         if (indice < total - 1) setFocus(`tallas.${indice + 1}.codigoBarras`)
       }}
       {...register(ruta, {
-        deps: otrosCodigos(indice, total),
         onChange: () => setValue(rutaOrigen, 'fabricante'),
       })}
     />
@@ -212,3 +210,60 @@ function AplicarATodas() {
     </div>
   )
 }
+
+/**
+ * Un mismo código de barras para todas las tallas marcadas: el de la caja (se escanea una vez) o uno interno con
+ * "Generar". Las tallas de un producto pueden compartirlo; al escanearlo se elige la talla (decisión del dueño).
+ * Después, cada talla se puede cambiar por separado.
+ */
+function MismoCodigoParaTodas() {
+  const { getValues, setValue, clearErrors, formState } = useFormContext<FormularioNuevoProducto, unknown, DatosNuevoProducto>()
+  const [codigo, setCodigo] = useState('')
+  const [origen, setOrigen] = useState<OrigenDelFormulario>('fabricante')
+  const [error, setError] = useState<string | null>(null)
+  const limpio = codigo.trim()
+
+  const aplicar = () => {
+    if (limpio === '') return
+    getValues('tallas').forEach((_, i) => {
+      setValue(`tallas.${i}.codigoBarras`, limpio, { shouldDirty: true, shouldValidate: formState.isSubmitted })
+      setValue(`tallas.${i}.origenCodigoBarras`, origen)
+      if (!formState.isSubmitted) clearErrors(`tallas.${i}.codigoBarras`)
+    })
+  }
+
+  return (
+    <div className="flex flex-wrap items-end gap-3 rounded-xl bg-crema/50 p-3">
+      <CampoCodigoBarras
+        etiqueta="Mismo código para todas"
+        placeholder="Escanea el de la caja o toca Generar"
+        value={codigo}
+        ayuda={origen === 'generado' && limpio !== '' ? 'Generado por el sistema.' : undefined}
+        error={error ?? undefined}
+        onChange={(e) => {
+          setCodigo(e.target.value)
+          setOrigen('fabricante')
+          setError(null)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            aplicar()
+          }
+        }}
+        alGenerar={(generado) => {
+          setCodigo(generado)
+          setOrigen('generado')
+          setError(null)
+        }}
+        alFallarGenerar={setError}
+        className="w-full sm:w-80"
+      />
+      <Boton variante="secundario" onClick={aplicar} disabled={limpio === ''}>
+        Poner en todas
+      </Boton>
+    </div>
+  )
+}
+
+type OrigenDelFormulario = FormularioNuevoProducto['tallas'][number]['origenCodigoBarras']

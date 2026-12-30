@@ -12,6 +12,7 @@ import { marcarErroresDelServidor } from '../../lib/formularios.ts'
 import { notificar } from '../../lib/notificaciones.ts'
 import { EXISTENCIA_MINIMA_INICIAL, EXISTENCIA_MINIMA_MAXIMA } from '../../lib/reglas.ts'
 import { apiTallas } from '../catalogo/api.ts'
+import { CampoCodigoBarras } from './CampoCodigoBarras.tsx'
 import { useAgregarVariantes, useCambiarPrecioVariantes } from './api.ts'
 import {
   esquemaAgregarTallas,
@@ -31,14 +32,17 @@ type Props = { producto: ProductoDetalle; abierto: boolean; alCerrar: () => void
 
 const plural = (cantidad: number) => (cantidad === 1 ? '1 talla' : `${cantidad} tallas`)
 
-/** Agregar tallas a un producto que ya existe. Cada una recibe su SKU (RX-40) y un código de barras generado. */
+/**
+ * Agregar tallas a un producto que ya existe. Cada una recibe su SKU (RX-40) y, si no se escribe un código
+ * para todas (el de su caja o uno generado), un código de barras generado distinto.
+ */
 export function DialogoAgregarTallas({ producto, abierto, alCerrar }: Props) {
   return (
     <Dialogo
       abierto={abierto}
       alCerrar={alCerrar}
       titulo="Agregar tallas"
-      descripcion="Cada talla nueva recibe su SKU y un código de barras generado por el sistema; los puedes cambiar después en su fila."
+      descripcion="Cada talla nueva recibe su SKU. Si dejas vacío el código de barras, el sistema genera uno para cada una; todo se puede cambiar después en su fila."
       ancho="amplio"
     >
       <ContenidoAgregar producto={producto} alTerminar={alCerrar} />
@@ -50,9 +54,13 @@ function ContenidoAgregar({ producto, alTerminar }: { producto: ProductoDetalle;
   const tallas = apiTallas.useParaElegir('activos')
   const agregar = useAgregarVariantes(producto.id)
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
-  const { control, register, handleSubmit, setError, formState } = useForm<FormularioAgregarTallas, unknown, DatosAgregarTallas>({
+  const { control, register, handleSubmit, setError, setValue, clearErrors, watch, formState } = useForm<
+    FormularioAgregarTallas,
+    unknown,
+    DatosAgregarTallas
+  >({
     resolver: zodResolver(esquemaAgregarTallas),
-    defaultValues: { tallaIds: [], precio: '', existenciaMinima: EXISTENCIA_MINIMA_INICIAL },
+    defaultValues: { tallaIds: [], precio: '', existenciaMinima: EXISTENCIA_MINIMA_INICIAL, codigoBarras: '', origenCodigoBarras: 'fabricante' },
   })
   const { field, fieldState } = useController({ control, name: 'tallaIds' })
   // Las que ya tiene, aunque estén desactivadas, no se pueden repetir: se activan en su fila.
@@ -66,11 +74,19 @@ function ContenidoAgregar({ producto, alTerminar }: { producto: ProductoDetalle;
       notificar(`${plural(datos.tallaIds.length)} ${datos.tallaIds.length === 1 ? 'agregada' : 'agregadas'}.`)
       alTerminar()
     } catch (error) {
-      if (!marcarErroresDelServidor(error, setError, { campos: ['tallaIds', 'precio', 'existenciaMinima'], camposPorCodigo: CODIGOS_DE_TALLAS })) {
+      if (!marcarErroresDelServidor(error, setError, { campos: ['tallaIds', 'precio', 'existenciaMinima', 'codigoBarras'], camposPorCodigo: CODIGOS_DE_TALLAS })) {
         setErrorGeneral(mensajeDeError(error))
       }
     }
   })
+
+  const codigo = (watch('codigoBarras') ?? '').trim()
+  const ayudaCodigo =
+    codigo === ''
+      ? 'Vacío: el sistema genera uno distinto para cada talla.'
+      : watch('origenCodigoBarras') === 'generado'
+        ? 'Generado por el sistema; lo llevarán todas las tallas nuevas.'
+        : 'Lo llevarán todas las tallas nuevas.'
 
   if (tallas.isPending) return <Cargando texto="Cargando tallas…" />
   if (tallas.isError) return <Aviso tono="error">No se pudieron cargar las tallas. {mensajeDeError(tallas.error)}</Aviso>
@@ -110,6 +126,24 @@ function ContenidoAgregar({ producto, alTerminar }: { producto: ProductoDetalle;
           error={formState.errors.existenciaMinima?.message}
           {...register('existenciaMinima', { valueAsNumber: true })}
         />
+        <CampoCodigoBarras
+          etiqueta="Mismo código para todas (opcional)"
+          placeholder="Escanea el de la caja o toca Generar"
+          ayuda={ayudaCodigo}
+          error={formState.errors.codigoBarras?.message}
+          className="sm:col-span-2"
+          alGenerar={(nuevo) => {
+            setValue('codigoBarras', nuevo, { shouldValidate: formState.isSubmitted })
+            setValue('origenCodigoBarras', 'generado')
+            clearErrors('codigoBarras')
+          }}
+          alFallarGenerar={(mensaje) => setError('codigoBarras', { type: 'server', message: mensaje })}
+          // El lector de códigos "presiona Enter" al terminar: no debe guardar el formulario.
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.preventDefault()
+          }}
+          {...register('codigoBarras', { onChange: () => setValue('origenCodigoBarras', 'fabricante') })}
+        />
       </div>
       <PieDialogo>
         <Boton variante="secundario" onClick={alTerminar}>
@@ -129,6 +163,7 @@ const CODIGOS_DE_TALLAS = {
   'variante.talla_inactiva': 'tallaIds',
   'variante.talla_inexistente': 'tallaIds',
   'variante.sku_repetido': 'tallaIds',
+  'variante.codigo_barras_repetido': 'codigoBarras',
 } as const
 
 /** El mismo precio para varias tallas de una vez (por ejemplo, de la 37 a la 42). */
