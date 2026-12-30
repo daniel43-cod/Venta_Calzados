@@ -198,7 +198,7 @@ public class ComprasApiTests(PostgresFixture postgres, RustfsFixture rustfs) : G
     }
 
     [Fact]
-    public async Task La_lista_busca_por_numero_proveedor_o_documento_y_filtra_por_estado()
+    public async Task La_lista_oculta_las_anuladas_y_busca_por_numero_proveedor_o_documento()
     {
         var dueno = await ClienteConSesionAsync();
         var central = await CrearProveedorAsync();
@@ -207,12 +207,16 @@ public class ComprasApiTests(PostgresFixture postgres, RustfsFixture rustfs) : G
         await ConfirmadaAsync(dueno, (producto[40], 3, 100m)); // C-000001, Distribuidora Central
         await CrearCompraAsync(dueno, new SolicitudCompra(sol, Hoy(), "FAC-77"));
         await CrearCompraAsync(dueno, new SolicitudCompra(central, Hoy(), null));
+        var anulada = await BorradorAsync(dueno);
+        (await dueno.PostAsync($"{Ruta}/{anulada.Id}/anulacion", null, CancellationToken)).EnsureSuccessStatusCode(); // C-000004
 
         Assert.Equal(["C-000003", "C-000002", "C-000001"], Numeros(await ListarAsync(dueno, "")));
         Assert.Equal(["C-000002"], Numeros(await ListarAsync(dueno, "?busqueda=c-000002")));
         Assert.Equal(["C-000002"], Numeros(await ListarAsync(dueno, "?busqueda=fac-7")));
         Assert.Equal(["C-000002"], Numeros(await ListarAsync(dueno, "?busqueda=EL SOL")));
         Assert.Equal(["C-000001"], Numeros(await ListarAsync(dueno, "?estado=confirmada")));
+        Assert.Equal(["C-000004"], Numeros(await ListarAsync(dueno, "?estado=anulada")));
+        Assert.Empty((await ListarAsync(dueno, "?busqueda=c-000004")).Elementos); // anulada: oculta sin el filtro
         var primera = (await ListarAsync(dueno, "?estado=confirmada")).Elementos[0];
         Assert.Equal((3, 300m, "Distribuidora Central"), (primera.Pares, primera.Total, primera.Proveedor.Nombre));
     }

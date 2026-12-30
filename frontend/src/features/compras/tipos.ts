@@ -64,6 +64,6 @@ export type SolicitudCompra = { proveedorId: number; fecha: string; numeroDocume
 /** Cantidad 0 quita la talla del borrador. */
 export type SolicitudTallaCompra = { varianteId: number; cantidad: number; costoUnitario: number }
 
-export type FiltroCompra = 'todas' | EstadoCompra
+export type FiltroCompra = 'vigentes' | EstadoCompra
 
 export type ConsultaCompras = { pagina: number; busqueda: string; filtro: FiltroCompra }

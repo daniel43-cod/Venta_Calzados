@@ -1,10 +1,10 @@
 import { TAMANO_PAGINA } from '../../lib/reglas.ts'
 import type { ConsultaCompras, EstadoCompra, FiltroCompra } from './tipos.ts'
 
-const FILTRO_POR_DEFECTO: FiltroCompra = 'todas'
+const FILTRO_POR_DEFECTO: FiltroCompra = 'vigentes'
 
 export const OPCIONES_FILTRO_COMPRA = [
-  { valor: 'todas', texto: 'Todas' },
+  { valor: 'vigentes', texto: 'Vigentes' },
   { valor: 'borrador', texto: 'Borradores' },
   { valor: 'confirmada', texto: 'Confirmadas' },
   { valor: 'anulada', texto: 'Anuladas' },
@@ -12,11 +12,11 @@ export const OPCIONES_FILTRO_COMPRA = [
 
 const FILTROS: readonly FiltroCompra[] = OPCIONES_FILTRO_COMPRA.map((o) => o.valor)
 
-/** Parámetros como los espera GET /api/compras; "todas" no envía el estado. */
+/** Parámetros como los espera GET /api/compras; "vigentes" (borradores y confirmadas) no envía el estado. */
 export function parametrosCompras({ pagina, busqueda, filtro }: ConsultaCompras): string {
   const p = new URLSearchParams({ pagina: String(pagina), tamanoPagina: String(TAMANO_PAGINA) })
   if (busqueda.trim()) p.set('busqueda', busqueda.trim())
-  if (filtro !== 'todas') p.set('estado', filtro satisfies EstadoCompra)
+  if (filtro !== 'vigentes') p.set('estado', filtro satisfies EstadoCompra)
   return p.toString()
 }
 

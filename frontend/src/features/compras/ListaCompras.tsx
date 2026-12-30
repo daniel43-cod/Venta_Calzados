@@ -22,13 +22,13 @@ import type { CompraResumen, ConsultaCompras } from './tipos.ts'
 
 const ENCABEZADOS = ['Compra', 'Fecha', 'Proveedor', 'Pares', 'Total', 'Estado'] as const
 
-/** Compras, de la más reciente a la más antigua. Se abre una para armarla, confirmarla o anularla. */
+/** Compras, de la más reciente a la más antigua; las anuladas solo con su filtro. Se abre una para armarla, confirmarla o anularla. */
 export function ListaCompras() {
   const { consulta, cambiar } = useConsultaCompras()
   const [texto, setTexto] = useBusquedaRetardada(consulta.busqueda, (busqueda) => cambiar({ busqueda }))
   const compras = useCompras(consulta)
   const [creando, setCreando] = useState(false)
-  const conFiltros = consulta.busqueda !== '' || consulta.filtro !== 'todas'
+  const conFiltros = consulta.busqueda !== '' || consulta.filtro !== 'vigentes'
 
   return (
     <div className="flex flex-col gap-4">
@@ -49,7 +49,11 @@ export function ListaCompras() {
           </div>
         ) : compras.data.elementos.length === 0 ? (
           <ListadoVacio>
-            {conFiltros ? 'Ninguna compra coincide con los filtros.' : 'Todavía no hay compras. Lo que ya está en la tienda entra como la primera compra.'}
+            {consulta.filtro === 'vigentes' && consulta.busqueda !== ''
+              ? 'Ninguna compra vigente coincide. Si la buscas anulada, usa el filtro Anuladas.'
+              : conFiltros
+                ? 'Ninguna compra coincide con los filtros.'
+                : 'Todavía no hay compras. Lo que ya está en la tienda entra como la primera compra.'}
           </ListadoVacio>
         ) : (
           <>

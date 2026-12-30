@@ -14,10 +14,10 @@ public sealed class ConsultasCompras(IZapateriaDbContext db, ImagenesProducto im
     public async Task<Pagina<CompraResumen>> ListarAsync(ConsultaCompras consulta, CancellationToken cancellationToken)
     {
         var compras = db.Compras.AsNoTracking();
-        if (consulta.Estado is { } estado)
-        {
-            compras = compras.Where(c => c.Estado == estado);
-        }
+        // Sin estado, solo las vigentes: las anuladas se ven al pedirlas (decisión del dueño).
+        compras = consulta.Estado is { } estado
+            ? compras.Where(c => c.Estado == estado)
+            : compras.Where(c => c.Estado != EstadoCompra.Anulada);
 
         if (Paginacion.NormalizarBusqueda(consulta.Busqueda) is { } texto)
         {

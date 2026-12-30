@@ -4,7 +4,7 @@ using Zapateria.Domain.Compras;
 
 namespace Zapateria.Application.Compras.Registro;
 
-/// <summary>Compras, de la más reciente a la más antigua. Se buscan por número (C-000012 o 12), proveedor o documento.</summary>
+/// <summary>Compras, de la más reciente a la más antigua. Se buscan por número (C-000012 o 12), proveedor o documento. Sin estado, solo borradores y confirmadas: las anuladas se piden con estado=anulada.</summary>
 public sealed record ConsultaCompras(
     int Pagina = 1,
     int TamanoPagina = Paginacion.TamanoPorDefecto,
