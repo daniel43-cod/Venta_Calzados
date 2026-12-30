@@ -50,6 +50,8 @@ public abstract class ApiDePrueba(PostgresFixture postgres) : IAsyncLifetime
             ["Superadmin:Usuario"] = UsuarioSuperadmin,
             ["Superadmin:Contrasena"] = ContrasenaSuperadmin,
             ["Jwt:ClaveFirma"] = "clave-de-prueba-solo-para-las-pruebas-automaticas-0123456789",
+            // Cada prueba revisa cuando lo necesita; el proceso nocturno no debe tocar su base al arrancar.
+            ["RevisionInventario:Activa"] = "false",
         };
         foreach (var (clave, valor) in ConfiguracionAlmacenamiento())
         {

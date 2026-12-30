@@ -7,7 +7,7 @@ import type { ConEstado, ElementoCatalogo, TallaResumen } from './tipos.ts'
 
 const CLAVE_CATALOGO = 'catalogo'
 
-/** Los tres catálogos tienen los mismos endpoints: listar, crear, editar y activar o desactivar. */
+/** Las listas simples (marcas, categorías, tallas y proveedores) tienen los mismos endpoints: listar, crear, editar y activar o desactivar. */
 export type ApiCatalogo<T extends ConEstado, D> = {
   useLista: (consulta: ConsultaListado) => ReturnType<typeof useQuery<Pagina<T>>>
   /** Todos los elementos para elegir en una lista desplegable (hasta el máximo por página que acepta la API). */
@@ -20,7 +20,7 @@ export type ApiCatalogo<T extends ConEstado, D> = {
 /** Lo que necesita un listado: leer y activar o desactivar (no depende de los datos del formulario). */
 export type ApiListado<T extends ConEstado> = Pick<ApiCatalogo<T, never>, 'useLista' | 'useCambiarEstado'>
 
-function crearApiCatalogo<T extends ConEstado, D>(
+export function crearApiCatalogo<T extends ConEstado, D>(
   recurso: string,
   tamanoPagina = TAMANO_PAGINA,
 ): ApiCatalogo<T, D> {

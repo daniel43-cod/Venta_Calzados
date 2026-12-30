@@ -6,8 +6,9 @@ using Zapateria.Domain.Common;
 namespace Zapateria.Application.Catalogo.Productos;
 
 /// <summary>
-/// Variantes (una por talla) de un producto. El SKU y el código de barras son únicos en todo el catálogo:
-/// aquí se revisa contra los demás productos; dentro del mismo producto lo revisa el dominio.
+/// Variantes (una por talla) de un producto. El SKU es único en todo el catálogo; el código de barras solo no se repite
+/// en otro producto (las tallas de uno pueden compartirlo). Aquí se revisa contra los demás productos; dentro del mismo
+/// producto, el SKU lo revisa el dominio.
 /// </summary>
 public sealed class GestionVariantes(
     IZapateriaDbContext db, ProductosCompletos productos, VariantesNuevas variantesNuevas, CodigosBarrasInternos codigosInternos)
@@ -20,7 +21,9 @@ public sealed class GestionVariantes(
             return ErroresProductos.NoEncontrado;
         }
 
-        var tallas = solicitud.TallaIds.Select(id => new TallaInicial(id, solicitud.ExistenciaMinima)).ToList();
+        var tallas = solicitud.TallaIds
+            .Select(id => new TallaInicial(id, solicitud.ExistenciaMinima, solicitud.CodigoBarras, solicitud.OrigenCodigoBarras))
+            .ToList();
         var nuevas = await variantesNuevas.ArmarAsync(
             productoId, producto.Codigo, solicitud.Precio ?? producto.PrecioBase, tallas, cancellationToken);
         return nuevas.EsExito
@@ -39,7 +42,7 @@ public sealed class GestionVariantes(
 
         var sku = Sku.Normalizar(solicitud.Sku);
         var codigo = CodigoBarras.Normalizar(solicitud.CodigoBarras);
-        if (await EnUsoAsync(sku, codigo, varianteId, cancellationToken) is { } enUso)
+        if (await EnUsoAsync(sku, codigo, productoId, varianteId, cancellationToken) is { } enUso)
         {
             return enUso;
         }
@@ -117,14 +120,15 @@ public sealed class GestionVariantes(
             ? new CodigoBarrasGenerado(codigo)
             : ErroresProductos.SinCodigosLibres;
 
-    private async Task<Error?> EnUsoAsync(string sku, string? codigo, long varianteId, CancellationToken cancellationToken)
+    /// <summary>El SKU es único en todo el catálogo; el código de barras solo no se repite en otro producto (sus tallas pueden compartirlo).</summary>
+    private async Task<Error?> EnUsoAsync(string sku, string? codigo, long productoId, long varianteId, CancellationToken cancellationToken)
     {
         if (await db.ProductoVariantes.AnyAsync(v => v.Sku == sku && v.Id != varianteId, cancellationToken))
         {
             return ErroresCatalogo.SkuRepetido(sku);
         }
 
-        return codigo is not null && await db.ProductoVariantes.AnyAsync(v => v.CodigoBarras == codigo && v.Id != varianteId, cancellationToken)
+        return codigo is not null && await db.ProductoVariantes.AnyAsync(v => v.CodigoBarras == codigo && v.ProductoId != productoId, cancellationToken)
             ? ErroresCatalogo.CodigoBarrasRepetido(codigo)
             : null;
     }

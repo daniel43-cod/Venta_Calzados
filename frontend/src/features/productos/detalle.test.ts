@@ -152,8 +152,18 @@ describe('agregar tallas y precio por lote', () => {
     expect(esquemaAgregarTallas.safeParse({ tallaIds: [], precio: '', existenciaMinima: 1 }).success).toBe(false)
 
     const datos = esquemaAgregarTallas.parse({ tallaIds: [41, 42], precio: '', existenciaMinima: 2 })
-    expect(solicitudAgregarTallas(datos)).toEqual({ tallaIds: [41, 42], precio: null, existenciaMinima: 2 })
+    expect(solicitudAgregarTallas(datos)).toEqual({ tallaIds: [41, 42], precio: null, existenciaMinima: 2, codigoBarras: null, origenCodigoBarras: null })
     expect(solicitudAgregarTallas(esquemaAgregarTallas.parse({ tallaIds: [41], precio: '480', existenciaMinima: 0 })).precio).toBe(480)
+  })
+
+  it('agregar con el mismo código para todas lo envía con su origen; mal escrito se rechaza', () => {
+    const base = { tallaIds: [41, 42], precio: '', existenciaMinima: 1 }
+    const deCaja = solicitudAgregarTallas(esquemaAgregarTallas.parse({ ...base, codigoBarras: ' 7501234567893 ' }))
+    const generado = solicitudAgregarTallas(esquemaAgregarTallas.parse({ ...base, codigoBarras: '2000000000015', origenCodigoBarras: 'generado' }))
+
+    expect(deCaja).toMatchObject({ codigoBarras: '7501234567893', origenCodigoBarras: 'fabricante' })
+    expect(generado).toMatchObject({ codigoBarras: '2000000000015', origenCodigoBarras: 'generado' })
+    expect(esquemaAgregarTallas.safeParse({ ...base, codigoBarras: '7501234567890' }).success).toBe(false)
   })
 
   it('el precio por lote exige tallas y un precio válido', () => {

@@ -44,9 +44,7 @@ public sealed class SolicitudCrearProductoValidator : ValidadorDatosGeneralesPro
             .Must(tallas => tallas is null || tallas.Count <= VariantesNuevas.TallasMaximasPorLote)
             .WithMessage($"Máximo {VariantesNuevas.TallasMaximasPorLote} tallas por vez.")
             .Must(tallas => tallas is null || tallas.DistinctBy(t => t.TallaId).Count() == tallas.Count)
-            .WithMessage("Cada talla va una sola vez.")
-            .Must(CodigosDeBarrasSinRepetir)
-            .WithMessage("Cada talla lleva su propio código de barras; no se repite en dos tallas.");
+            .WithMessage("Cada talla va una sola vez.");
         RuleForEach(s => s.Tallas).ChildRules(talla =>
         {
             talla.RuleFor(t => t.TallaId).GreaterThan(0).WithMessage("Elige la talla.");
@@ -58,12 +56,6 @@ public sealed class SolicitudCrearProductoValidator : ValidadorDatosGeneralesPro
                 .When(t => t.OrigenCodigoBarras == OrigenCodigoBarras.Generado && CodigoBarras.EsValido(t.CodigoBarras))
                 .WithMessage($"Un código generado por el sistema tiene {CodigoBarras.LongitudEan13} dígitos y empieza con {CodigoBarras.PrefijoInterno}.");
         });
-    }
-
-    private static bool CodigosDeBarrasSinRepetir(IReadOnlyList<TallaInicial>? tallas)
-    {
-        var codigos = tallas?.Select(t => CodigoBarras.Normalizar(t.CodigoBarras)).OfType<string>().ToList() ?? [];
-        return codigos.Distinct().Count() == codigos.Count;
     }
 }
 
@@ -77,6 +69,12 @@ public sealed class SolicitudAgregarVariantesValidator : AbstractValidator<Solic
             .WithMessage($"Máximo {VariantesNuevas.TallasMaximasPorLote} tallas por vez.");
         RuleFor(s => s.Precio!.Value).PrecioValido().When(s => s.Precio.HasValue).OverridePropertyName("precio");
         RuleFor(s => s.ExistenciaMinima).ExistenciaMinimaValida();
+        RuleFor(s => s.CodigoBarras).CodigoBarrasValido();
+        RuleFor(s => s.OrigenCodigoBarras).IsInEnum();
+        RuleFor(s => s.CodigoBarras)
+            .Must(CodigoBarras.EsInterno)
+            .When(s => s.OrigenCodigoBarras == OrigenCodigoBarras.Generado && CodigoBarras.EsValido(s.CodigoBarras))
+            .WithMessage($"Un código generado por el sistema tiene {CodigoBarras.LongitudEan13} dígitos y empieza con {CodigoBarras.PrefijoInterno}.");
     }
 }
 

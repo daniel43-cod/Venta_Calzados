@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { VarianteDetalle } from './tipos.ts'
-import { resumenTallas, textoMedidas, variantesOrdenadas } from './variantes.ts'
+import { codigosDelProducto, resumenTallas, textoMedidas, variantesOrdenadas } from './variantes.ts'
 
 function variante(numero: number, precio: number, activo = true): VarianteDetalle {
   return {
@@ -35,5 +35,22 @@ describe('presentación de las tallas', () => {
       precioMaximo: 450,
     })
     expect(resumenTallas([variante(38, 400, false)])).toEqual({ activas: 0, inactivas: 1, precioMinimo: null, precioMaximo: null })
+  })
+})
+
+describe('codigosDelProducto', () => {
+  const conCodigo = (numero: number, codigoBarras: string | null, generado = false): VarianteDetalle => ({
+    ...variante(numero, 450),
+    codigoBarras,
+    origenCodigoBarras: codigoBarras === null ? null : generado ? 'generado' : 'fabricante',
+  })
+
+  it('agrupa las tallas que comparten código, sin repetirlo y sin las que no tienen', () => {
+    const variantes = [conCodigo(41, '7501234567893'), conCodigo(39, '2000000000015', true), conCodigo(40, '7501234567893'), conCodigo(42, null)]
+
+    expect(codigosDelProducto(variantes)).toEqual([
+      { codigo: '2000000000015', tallas: [39], esGenerado: true },
+      { codigo: '7501234567893', tallas: [40, 41], esGenerado: false },
+    ])
   })
 })

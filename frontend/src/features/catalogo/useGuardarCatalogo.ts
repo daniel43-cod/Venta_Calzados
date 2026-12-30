@@ -7,11 +7,11 @@ import type { ApiCatalogo } from './api.ts'
 import type { Nombres } from './ListaCatalogo.tsx'
 import type { ConEstado } from './tipos.ts'
 
-type Opciones<D extends FieldValues> = {
-  campos: readonly Path<D>[]
+type Opciones<D, F extends FieldValues> = {
+  campos: readonly Path<F>[]
   /** Conflictos de la API que pertenecen a un campo (por ejemplo, "marca.nombre_repetido" → nombre). */
-  camposPorCodigo: Partial<Record<string, Path<D>>>
-  setError: UseFormSetError<D>
+  camposPorCodigo: Partial<Record<string, Path<F>>>
+  setError: UseFormSetError<F>
   nombres: Nombres
   nombreDe: (datos: D) => string
   alTerminar: () => void
@@ -19,12 +19,13 @@ type Opciones<D extends FieldValues> = {
 
 /**
  * Guarda un elemento del catálogo: lo crea o lo edita, marca en su campo lo que rechace la API
- * (la validación del servidor manda) y avisa al terminar.
+ * (la validación del servidor manda) y avisa al terminar. D es lo que se envía a la API y F lo que se escribe en el
+ * formulario (son distintos si el esquema transforma, por ejemplo lo vacío en null).
  */
-export function useGuardarCatalogo<T extends ConEstado, D extends FieldValues>(
+export function useGuardarCatalogo<T extends ConEstado, D, F extends FieldValues = D & FieldValues>(
   api: ApiCatalogo<T, D>,
   elemento: T | undefined,
-  { campos, camposPorCodigo, setError, nombres, nombreDe, alTerminar }: Opciones<D>,
+  { campos, camposPorCodigo, setError, nombres, nombreDe, alTerminar }: Opciones<D, F>,
 ) {
   const crear = api.useCrear()
   const actualizar = api.useActualizar(elemento?.id ?? 0)

@@ -39,7 +39,10 @@ Se proponen cuatro roles, más el Superadministrador que se describe abajo. Los 
 | Crear, editar y publicar productos; fijar precios | Sí | No | No | No |
 | Crear y gestionar ofertas | Sí | No | No | No |
 | Registrar compras a proveedores | Sí | No | Sí | No |
+| Anular compras confirmadas (`compras.anular`; saca sus pares del inventario) | Sí | No | Solo si el administrador le asigna el permiso | No |
 | Ajustar inventario (conteos, mermas) | Sí | No | Solo si el administrador le asigna el permiso | No |
+| Ver el costo promedio de cada talla (`inventario.ver_costos`) | Sí | No | Solo si el administrador le asigna el permiso | No |
+| Ver la revisión nocturna del inventario y pedir una revisión (`inventario.revisar`) | Sí | No | No | No |
 | Registrar ventas en tienda | Sí | Sí | No | No |
 | Gestionar pedidos en línea y envíos | Sí | Sí | Sí | No |
 | Ver reportes | Sí | Solo sus ventas | Solo inventario | No |
@@ -58,7 +61,7 @@ En el panel, los permisos se agrupan por módulo: Seguridad, Catálogo, Inventar
 - Al usuario superadministrador nadie lo puede desactivar, cambiar de rol ni cambiarle la contraseña; solo él cambia la suya.
 - Solo el superadministrador puede crear, editar, desactivar y restablecer la contraseña de los administradores, y asignar el rol Administrador.
 - El rol Administrador también es de sistema (no se renombra, desactiva ni borra). Por defecto tiene todos los permisos, pero el superadministrador puede quitarle o devolverle permisos. Cuando una entrega futura agrega un permiso nuevo, el rol Administrador lo recibe automáticamente la primera vez que aparece; los permisos que el superadministrador le quitó siguen quitados; nadie más puede cambiar los permisos de ese rol.
-- Los permisos `usuarios.gestionar` y `roles.gestionar` solo pueden estar en el rol Administrador (el superadministrador los tiene siempre); ningún rol normal puede recibirlos. Un administrador no crea administradores: gestiona a los usuarios de roles normales y los permisos de los roles normales.
+- Los permisos `usuarios.gestionar`, `roles.gestionar` e `inventario.revisar` solo pueden estar en el rol Administrador (el superadministrador los tiene siempre); ningún rol normal puede recibirlos. Un administrador no crea administradores: gestiona a los usuarios de roles normales y los permisos de los roles normales.
 - Un administrador gestiona al resto de usuarios, pero no puede tocar a otros administradores ni al superadministrador, ni dar a un rol permisos que él mismo no tiene. En la lista de usuarios, los usuarios que alguien no puede gestionar no se le muestran.
 - Nadie puede desactivarse ni cambiarse el rol a sí mismo. Cada usuario puede editar sus propios datos (nombre, apellido y teléfono); su nombre de usuario solo lo cambia quien lo gestiona, y su propia contraseña solo se cambia desde Mi cuenta, escribiendo la actual.
 - Si el superadministrador olvida su contraseña, se restablece con un comando en el servidor que solo puede ejecutar el desarrollador, así el sistema nunca queda sin dueño.
@@ -77,7 +80,7 @@ Cada módulo lista sus historias de usuario principales; las de fase 2 van marca
 ### Productos
 
 1. Como administrador, quiero registrar un modelo con marca, categoría (por ejemplo deportivo, formal, sandalia), género, descripción y precio base. Cada producto debe tener al menos una imagen para poder guardarse. No se manejan colores: el mismo modelo en otro color se registra como otro producto, con sus propias fotos. Las imágenes se reducen y optimizan al subirlas, y se guardan en Amazon S3, no en la base de datos.
-2. Como administrador, quiero registrar las variantes de cada modelo por talla, con la talla tal como viene marcada en la caja (un número entero, sin medias tallas; lo exacto se anota en las medidas), con su propio precio (algunas tallas del mismo estilo cuestan más; el precio base del modelo se propone por defecto y puedo asignar un precio a un rango de tallas de una vez), con medidas opcionales en centímetros (largo de plantilla, alto, ancho) y una descripción de medidas, porque la misma talla varía entre marcas; cada una con su código (SKU) y su código de barras: se escanea el del fabricante cuando lo trae, se ingresa a mano, o el sistema genera uno interno e imprime la etiqueta.
+2. Como administrador, quiero registrar las variantes de cada modelo por talla, con la talla tal como viene marcada en la caja (un número entero, sin medias tallas; lo exacto se anota en las medidas), con su propio precio (algunas tallas del mismo estilo cuestan más; el precio base del modelo se propone por defecto y puedo asignar un precio a un rango de tallas de una vez), con medidas opcionales en centímetros (largo de plantilla, alto, ancho) y una descripción de medidas, porque la misma talla varía entre marcas; cada una con su código (SKU) y su código de barras: se escanea el del fabricante cuando lo trae, se ingresa a mano, o el sistema genera uno interno e imprime la etiqueta. Las tallas de un mismo producto pueden compartir el código de barras de su caja, aunque tengan precios distintos; dos productos nunca comparten código. Al escanear un código compartido se muestran esas tallas y se elige la que se vende o se compra, así el movimiento queda en la talla correcta (decidido en la Entrega 2).
 3. Como vendedor, quiero buscar un producto por nombre, código o código de barras.
 4. Como administrador, quiero decidir qué productos se publican en el catálogo en línea. Solo el administrador puede publicar, y se publica el producto completo con todas sus tallas. Todo producto nuevo se crea como no publicado; aparece en la tienda en línea solo cuando lo publico, y puedo despublicarlo cuando quiera. Un producto no publicado se puede vender igual en la tienda física.
 
@@ -86,13 +89,13 @@ Cada módulo lista sus historias de usuario principales; las de fase 2 van marca
 1. Como bodeguero, quiero ver las existencias de cada variante.
 2. Como bodeguero, quiero registrar ajustes (conteo físico, producto dañado) con un motivo obligatorio, solo si el administrador me asignó ese permiso; por defecto el rol Bodeguero no lo tiene.
 3. Como administrador, quiero ver el historial de movimientos de cada variante: compras, ventas, ajustes y devoluciones.
-4. Como administrador, quiero una alerta cuando una variante baje de su existencia mínima.
+4. Como administrador, quiero una alerta cuando una variante baje de su existencia mínima. La alerta está en el Inicio (con `inventario.ver`): cuenta las tallas agotadas y las que están bajo mínimo, y muestra las 5 más urgentes (primero las agotadas, luego las de menos pares). Solo avisan las tallas activas de productos activos, y una existencia mínima de 0 significa "no me avises".
 
 ### Proveedores y compras
 
-1. Como administrador, quiero registrar proveedores con nombre obligatorio; NIT, teléfono, correo y dirección son opcionales.
-2. Como bodeguero, quiero registrar una compra con su detalle (variante, cantidad, costo unitario), que sume al inventario al confirmarla.
-3. Como administrador, quiero anular una compra mal registrada, revirtiendo su efecto en el inventario. Si algún par de esa compra ya se vendió y no alcanza la existencia, el sistema no permite anularla y dice qué tallas faltan; la diferencia se corrige con un ajuste.
+1. Como administrador, quiero registrar proveedores con nombre obligatorio; NIT, teléfono, correo y dirección son opcionales. El nombre no se repite (sin distinguir mayúsculas); el NIT se valida con su dígito verificador de la SAT y sí se puede repetir, por ejemplo para dos sucursales del mismo proveedor (decidido en la Entrega 2). Los proveedores no se borran: se desactivan.
+2. Como bodeguero, quiero registrar una compra con su detalle (variante, cantidad, costo unitario), que sume al inventario al confirmarla. La compra se arma en borrador: proveedor (obligatorio y activo), fecha (no posterior a hoy) y número de documento del proveedor (opcional); recibe su número C-000001 al crearse. Lleva una línea por talla, solo de tallas activas de productos activos; en borrador las líneas se agregan, se corrigen o se quitan (todavía no movieron inventario). Si el costo pasa del precio de venta, el sistema avisa pero no lo impide. Confirmada, ya no cambia (decidido en la Entrega 2).
+3. Como administrador, quiero anular una compra mal registrada, revirtiendo su efecto en el inventario. Anular una compra confirmada exige el permiso `compras.anular`; un borrador lo anula quien registra compras, sin tocar el inventario. No se pide motivo. Una compra anulada no se borra; la lista no la muestra salvo con el filtro Anuladas. Si algún par de esa compra ya se vendió y no alcanza la existencia, el sistema no permite anularla y dice qué tallas faltan; la diferencia se corrige con un ajuste (decidido en la Entrega 2).
 
 ### Ventas en tienda
 
@@ -130,6 +133,7 @@ Cada módulo lista sus historias de usuario principales; las de fase 2 van marca
 
 * No hay un registro previo del inventario. El calzado que ya está en la tienda se registra como la primera compra; no hay importación con plantilla ni conteo inicial (decidido en la Entrega 2).
 * El costo de compra se registra con IVA incluido, tal como se pagó al proveedor (decidido en la Entrega 2).
+* Un ajuste es de una talla a la vez, con motivo obligatorio en texto libre. Tiene dos formas: sacar o agregar pares, o escribir cuántos se contaron (el sistema calcula la diferencia; si coincide, no hay nada que ajustar). Lo que entra por ajuste va al costo promedio y no lo cambia; una talla que nunca entró por compra no recibe pares por ajuste: se registran como compra (decidido en la Entrega 2).
 
 ### Precios e impuestos
 

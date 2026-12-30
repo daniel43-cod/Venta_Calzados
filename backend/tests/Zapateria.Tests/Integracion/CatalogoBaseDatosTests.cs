@@ -128,6 +128,25 @@ public class CatalogoBaseDatosTests(PostgresFixture postgres) : BaseDePrueba(pos
     }
 
     [Fact]
+    public async Task La_base_deja_que_las_tallas_de_un_producto_compartan_codigo_de_barras()
+    {
+        await InicializarAsync();
+        var productoId = await GuardarProductoAsync("RX", "RX-40", "4006381333931");
+
+        await ConDbAsync(async db =>
+        {
+            var producto = await db.Productos.Include(p => p.Variantes).ThenInclude(v => v.Talla).SingleAsync(p => p.Id == productoId, CancellationToken);
+            var talla41 = await db.Tallas.SingleAsync(t => t.Numero == 41, CancellationToken);
+            producto.AgregarVariantes([new DatosVariante(
+                talla41, "RX-41", "4006381333931", OrigenCodigoBarras.Fabricante, 150m, 2, Medidas.Ninguna)]);
+            await db.SaveChangesAsync(CancellationToken);
+        });
+
+        var conCodigo = await ConDbAsync(db => db.ProductoVariantes.CountAsync(v => v.CodigoBarras == "4006381333931", CancellationToken));
+        Assert.Equal(2, conCodigo);
+    }
+
+    [Fact]
     public async Task La_base_rechaza_un_codigo_de_barras_repetido_en_otro_producto()
     {
         await InicializarAsync();
@@ -135,7 +154,7 @@ public class CatalogoBaseDatosTests(PostgresFixture postgres) : BaseDePrueba(pos
 
         var error = await Assert.ThrowsAsync<DbUpdateException>(() => GuardarProductoAsync("RY", "RY-40", "4006381333931"));
 
-        Assert.Equal("ix_producto_variantes_codigo_barras", Assert.IsType<PostgresException>(error.InnerException).ConstraintName);
+        Assert.Equal("ex_producto_variantes_codigo_barras", Assert.IsType<PostgresException>(error.InnerException).ConstraintName);
     }
 
     [Theory]

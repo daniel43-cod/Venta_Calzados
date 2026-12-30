@@ -49,7 +49,7 @@ public sealed class VariantesNuevas(IZapateriaDbContext db, CodigosBarrasInterno
 
         // Los que llegan escritos: de fábrica o generados con "Generar" antes de guardar (aún no están en la base).
         var traidos = pedidas.Select(p => p.Traido).OfType<string>().ToHashSet();
-        if (await CodigoEnUsoAsync(traidos, cancellationToken) is { } enUso)
+        if (await CodigoEnOtroProductoAsync(exceptoProductoId, traidos, cancellationToken) is { } enUso)
         {
             return ErroresCatalogo.CodigoBarrasRepetido(enUso);
         }
@@ -85,11 +85,12 @@ public sealed class VariantesNuevas(IZapateriaDbContext db, CodigosBarrasInterno
     }
 
     /// <summary>Un código de fábrica no puede estar ya en ninguna variante, ni de este producto ni de otro.</summary>
-    private async Task<string?> CodigoEnUsoAsync(IReadOnlySet<string> codigos, CancellationToken cancellationToken) =>
+    /// <summary>Las tallas de un mismo producto pueden compartir el código de su caja; dos productos, nunca (decisión del dueño).</summary>
+    private async Task<string?> CodigoEnOtroProductoAsync(long? productoId, IReadOnlySet<string> codigos, CancellationToken cancellationToken) =>
         codigos.Count == 0
             ? null
             : await db.ProductoVariantes
-                .Where(v => v.CodigoBarras != null && codigos.Contains(v.CodigoBarras))
+                .Where(v => v.CodigoBarras != null && codigos.Contains(v.CodigoBarras) && v.ProductoId != productoId)
                 .Select(v => v.CodigoBarras)
                 .FirstOrDefaultAsync(cancellationToken);
 }

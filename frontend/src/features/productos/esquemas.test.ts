@@ -82,11 +82,10 @@ describe('esquemaNuevoProducto', () => {
     ])
   })
 
-  it('un código de fábrica no se repite en dos tallas; las vacías no cuentan', () => {
+  it('las tallas de un producto pueden compartir el código de fábrica de su caja', () => {
     const conCodigo = (tallaId: number, codigoBarras: string) => ({ tallaId, existenciaMinima: 1, codigoBarras })
 
-    expect(errores({ ...valido, tallas: [conCodigo(10, '7501234567893'), conCodigo(11, '7501234567893')] })).toEqual(['tallas.1.codigoBarras'])
-    expect(errores({ ...valido, tallas: [conCodigo(10, ''), conCodigo(11, ''), conCodigo(12, '12345678')] })).toEqual([])
+    expect(errores({ ...valido, tallas: [conCodigo(10, '7501234567893'), conCodigo(11, '7501234567893')] })).toEqual([])
   })
 
   it('exige la foto principal', () => {

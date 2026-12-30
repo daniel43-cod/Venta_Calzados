@@ -24,7 +24,7 @@ public static class ErroresCatalogo
         "variante.sku_repetido", $"El SKU {sku} ya lo usa otra variante.");
 
     public static Error CodigoBarrasRepetido(string codigo) => Error.Conflicto(
-        "variante.codigo_barras_repetido", $"El código de barras {codigo} ya lo usa otra variante.");
+        "variante.codigo_barras_repetido", $"El código de barras {codigo} ya lo usa otro producto.");
 
     public static readonly Error VarianteNoEncontrada = Error.NoEncontrado(
         "variante.no_encontrada", "La variante no existe en este producto.");

@@ -15,7 +15,7 @@ import { notificar } from '../../lib/notificaciones.ts'
 import { useBusquedaRetardada } from '../../lib/useBusquedaRetardada.ts'
 import { OPCIONES_ESTADO, OPCIONES_ESTADO_FEMENINO, useConsultaEnUrl } from '../../lib/useConsultaEnUrl.ts'
 import { tieneAlguno, usePerfil } from '../sesion/perfil.ts'
-import { Permisos } from '../sesion/permisos.ts'
+import { Permisos, type Permiso } from '../sesion/permisos.ts'
 import type { ApiListado } from './api.ts'
 import type { ConEstado } from './tipos.ts'
 
@@ -35,6 +35,8 @@ type Props<T extends ConEstado> = {
   Formulario: ComponentType<PropsFormulario<T>>
   /** Qué deja de pasar al desactivar (por ejemplo, "ya no se podrá elegir en productos nuevos"). */
   efectoDesactivar: string
+  /** Quién ve los botones de cambio; por defecto, productos.gestionar (el catálogo). */
+  permisoGestionar?: Permiso
 }
 
 type EstadoFormulario<T> = { abierto: false } | { abierto: true; elemento?: T }
@@ -43,9 +45,19 @@ type EstadoFormulario<T> = { abierto: false } | { abierto: true; elemento?: T }
  * Listado de una pestaña del catálogo: búsqueda, filtro de estado, paginación, crear, editar y activar o desactivar.
  * Quien solo tiene productos.ver lo consulta sin botones de cambio (la API también lo impide).
  */
-export function ListaCatalogo<T extends ConEstado>({ api, nombres, encabezados, celdas, nombreDe, buscador, Formulario, efectoDesactivar }: Props<T>) {
+export function ListaCatalogo<T extends ConEstado>({
+  api,
+  nombres,
+  encabezados,
+  celdas,
+  nombreDe,
+  buscador,
+  Formulario,
+  efectoDesactivar,
+  permisoGestionar = Permisos.ProductosGestionar,
+}: Props<T>) {
   const perfil = usePerfil()
-  const puedeGestionar = tieneAlguno(perfil, [Permisos.ProductosGestionar])
+  const puedeGestionar = tieneAlguno(perfil, [permisoGestionar])
   const { consulta, cambiar } = useConsultaEnUrl()
   const [texto, setTexto] = useBusquedaRetardada(consulta.busqueda, (busqueda) => cambiar({ busqueda }))
   const lista = api.useLista(consulta)

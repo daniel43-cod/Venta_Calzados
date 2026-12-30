@@ -46,7 +46,7 @@ Todas las pantallas del panel muestran el aviso de sin conexión y bloquean los 
 
 ### Venta en tienda
 
-1. El vendedor abre Punto de venta y escanea el código de barras o busca por nombre o SKU.
+1. El vendedor abre Punto de venta y escanea el código de barras o busca por nombre o SKU. Si el código lo comparten varias tallas del producto, elige la talla que vende.
 2. Elige la talla si buscó por nombre; el sistema muestra existencia disponible y precio con oferta aplicada.
 3. Repite por cada par. El sistema rechaza agregar más pares de los disponibles.
 4. Deja CF o escribe NIT y nombre; opcionalmente el teléfono para enviar el comprobante por WhatsApp.

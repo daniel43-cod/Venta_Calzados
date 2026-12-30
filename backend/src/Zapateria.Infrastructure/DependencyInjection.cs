@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Zapateria.Application.Abstracciones;
+using Zapateria.Application.Inventario.Revision;
 using Zapateria.Application.Usuarios;
 using Zapateria.Application.Usuarios.Autenticacion;
 using Zapateria.Infrastructure.Almacenamiento;
@@ -31,11 +32,17 @@ public static class DependencyInjection
             .AddInterceptors(proveedor.GetRequiredService<AuditoriaInterceptor>()));
         services.AddScoped<IZapateriaDbContext>(proveedor => proveedor.GetRequiredService<ZapateriaDbContext>());
         services.AddScoped<ICorrelativoCodigosBarras, CorrelativoCodigosBarras>();
+        services.AddScoped<IBloqueoExistencias, BloqueoExistencias>();
+        services.AddScoped<IBloqueoCompras, BloqueoCompras>();
 
         services.AddSingleton<IHasherContrasenas, HasherContrasenas>();
         services.AddSingleton<IGeneradorTokens, GeneradorTokens>();
         services.AddOptions<OpcionesSuperadmin>().Bind(configuration.GetSection(OpcionesSuperadmin.Seccion));
         services.AddOptions<OpcionesSesion>().Bind(configuration.GetSection(OpcionesSesion.Seccion));
+        services.AddOptions<OpcionesRevisionInventario>()
+            .Bind(configuration.GetSection(OpcionesRevisionInventario.Seccion))
+            .Validate(o => o.Hora is >= 0 and <= 23 && o.HorasMaximasSinRevisar > 0, "RevisionInventario: la hora va de 0 a 23 y las horas sin revisar son más de 0.")
+            .ValidateOnStart();
         services.AddOptions<OpcionesJwt>()
             .Bind(configuration.GetSection(OpcionesJwt.Seccion))
             .ValidateDataAnnotations()

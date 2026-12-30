@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react'
 
-type Tono = 'exito' | 'neutro' | 'dorado'
+type Tono = 'exito' | 'alerta' | 'peligro' | 'neutro' | 'dorado'
 
 const TONOS: Record<Tono, { fondo: string; punto: string }> = {
   exito: { fondo: 'bg-green-50 text-green-800', punto: 'bg-green-700' },
+  // Ámbar y rojo del boceto del detalle (bajo mínimo y agotado).
+  alerta: { fondo: 'bg-[#FDF1DC] text-[#8A4B0F]', punto: 'bg-[#8A4B0F]' },
+  peligro: { fondo: 'bg-[#FBE9E7] text-[#9A3412]', punto: 'bg-[#9A3412]' },
   neutro: { fondo: 'bg-[#F1EEEA] text-gris', punto: 'bg-[#A49C93]' },
   dorado: { fondo: 'bg-crema text-cafe', punto: 'bg-dorado' },
 }

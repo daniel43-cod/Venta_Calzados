@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api.ts'
+import { CLAVE_INVENTARIO } from '../inventario/api.ts'
 import type { Pagina } from '../../lib/listados.ts'
 import { parametrosProductos } from './consulta.ts'
 import { formularioNuevoProducto, type DatosNuevoProducto } from './esquemas.ts'
@@ -56,7 +57,8 @@ function useCambioProducto<V>(llamar: (variables: V) => Promise<ProductoDetalle>
     mutationFn: llamar,
     onSuccess: (producto) => {
       cliente.setQueryData(claveDetalle(producto.id), producto)
-      return cliente.invalidateQueries({ queryKey: CLAVE_LISTAS })
+      // Tallas nuevas, activadas o desactivadas cambian lo que muestra el inventario.
+      return Promise.all([cliente.invalidateQueries({ queryKey: CLAVE_LISTAS }), cliente.invalidateQueries({ queryKey: CLAVE_INVENTARIO })])
     },
   })
 }

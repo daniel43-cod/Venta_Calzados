@@ -33,8 +33,11 @@ public static class Permisos
 
     public const string InventarioVer = "inventario.ver";
     public const string InventarioAjustar = "inventario.ajustar";
+    public const string InventarioVerCostos = "inventario.ver_costos";
+    public const string InventarioRevisar = "inventario.revisar";
 
     public const string ComprasGestionar = "compras.gestionar";
+    public const string ComprasAnular = "compras.anular";
 
     public const string VentasCrear = "ventas.crear";
     public const string VentasVer = "ventas.ver";
@@ -56,7 +59,10 @@ public static class Permisos
         new(ProductosGestionar, ModulosPermiso.Catalogo, "Crear, editar y publicar productos, y fijar precios"),
         new(InventarioVer, ModulosPermiso.Inventario, "Ver existencias y movimientos de inventario"),
         new(InventarioAjustar, ModulosPermiso.Inventario, "Registrar ajustes de inventario (conteos y mermas)"),
+        new(InventarioVerCostos, ModulosPermiso.Inventario, "Ver el costo promedio de cada talla y el costo de cada movimiento"),
+        new(InventarioRevisar, ModulosPermiso.Inventario, "Ver la revisión nocturna del inventario (existencias contra movimientos) y pedir una revisión"),
         new(ComprasGestionar, ModulosPermiso.Compras, "Registrar compras a proveedores y gestionar proveedores"),
+        new(ComprasAnular, ModulosPermiso.Compras, "Anular compras confirmadas (saca sus pares del inventario)"),
         new(VentasCrear, ModulosPermiso.Ventas, "Registrar ventas en el punto de venta"),
         new(VentasVer, ModulosPermiso.Ventas, "Ver ventas y su detalle"),
         new(VentasAnular, ModulosPermiso.Ventas, "Anular ventas y registrar devoluciones"),
@@ -71,10 +77,11 @@ public static class Permisos
 
     /// <summary>
     /// Permisos que solo puede tener el rol Administrador (el superadministrador los tiene siempre).
-    /// Ningún rol normal puede recibirlos: así nadie de nivel normal gestiona usuarios ni se sube de nivel.
+    /// Ningún rol normal puede recibirlos: así nadie de nivel normal gestiona usuarios ni se sube de nivel. La revisión del
+    /// inventario también es solo de administración: una diferencia la investiga el dueño con el desarrollador.
     /// </summary>
     public static IReadOnlySet<string> ExclusivosDeAdministracion { get; } =
-        new HashSet<string>(StringComparer.Ordinal) { UsuariosGestionar, RolesGestionar };
+        new HashSet<string>(StringComparer.Ordinal) { UsuariosGestionar, RolesGestionar, InventarioRevisar };
 
     private static readonly HashSet<string> CodigosValidos = new(Todos, StringComparer.Ordinal);
 
