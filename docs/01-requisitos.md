@@ -39,6 +39,7 @@ Se proponen cuatro roles, más el Superadministrador que se describe abajo. Los 
 | Crear, editar y publicar productos; fijar precios | Sí | No | No | No |
 | Crear y gestionar ofertas | Sí | No | No | No |
 | Registrar compras a proveedores | Sí | No | Sí | No |
+| Anular compras confirmadas (`compras.anular`; saca sus pares del inventario) | Sí | No | Solo si el administrador le asigna el permiso | No |
 | Ajustar inventario (conteos, mermas) | Sí | No | Solo si el administrador le asigna el permiso | No |
 | Ver el costo promedio de cada talla (`inventario.ver_costos`) | Sí | No | Solo si el administrador le asigna el permiso | No |
 | Registrar ventas en tienda | Sí | Sí | No | No |
@@ -92,8 +93,8 @@ Cada módulo lista sus historias de usuario principales; las de fase 2 van marca
 ### Proveedores y compras
 
 1. Como administrador, quiero registrar proveedores con nombre obligatorio; NIT, teléfono, correo y dirección son opcionales. El nombre no se repite (sin distinguir mayúsculas); el NIT se valida con su dígito verificador de la SAT y sí se puede repetir, por ejemplo para dos sucursales del mismo proveedor (decidido en la Entrega 2). Los proveedores no se borran: se desactivan.
-2. Como bodeguero, quiero registrar una compra con su detalle (variante, cantidad, costo unitario), que sume al inventario al confirmarla.
-3. Como administrador, quiero anular una compra mal registrada, revirtiendo su efecto en el inventario. Si algún par de esa compra ya se vendió y no alcanza la existencia, el sistema no permite anularla y dice qué tallas faltan; la diferencia se corrige con un ajuste.
+2. Como bodeguero, quiero registrar una compra con su detalle (variante, cantidad, costo unitario), que sume al inventario al confirmarla. La compra se arma en borrador: proveedor (obligatorio y activo), fecha (no posterior a hoy) y número de documento del proveedor (opcional); recibe su número C-000001 al crearse. Lleva una línea por talla, solo de tallas activas de productos activos; en borrador las líneas se agregan, se corrigen o se quitan (todavía no movieron inventario). Si el costo pasa del precio de venta, el sistema avisa pero no lo impide. Confirmada, ya no cambia (decidido en la Entrega 2).
+3. Como administrador, quiero anular una compra mal registrada, revirtiendo su efecto en el inventario. Anular una compra confirmada exige el permiso `compras.anular`; un borrador lo anula quien registra compras, sin tocar el inventario. No se pide motivo. Si algún par de esa compra ya se vendió y no alcanza la existencia, el sistema no permite anularla y dice qué tallas faltan; la diferencia se corrige con un ajuste (decidido en la Entrega 2).
 
 ### Ventas en tienda
 

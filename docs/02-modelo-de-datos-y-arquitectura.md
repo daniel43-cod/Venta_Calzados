@@ -122,8 +122,10 @@ Todas las tablas llevan `id` (bigint autoincremental), `creado_en`, `creado_por`
 | Tabla | Columnas clave | Relaciones |
 | --- | --- | --- |
 | `proveedores` | nombre (obligatorio); nit, telefono (8 dígitos), correo y direccion (opcionales) |  |
-| `compras` | fecha, numero\_documento\_proveedor, estado (borrador, confirmada, anulada), total | proveedor, usuario |
-| `compra_detalles` | cantidad, costo\_unitario, subtotal | compra, variante |
+| `compras` | numero (secuencia `compras_numero`, único; se muestra C-000001), fecha (date, no posterior a hoy en Guatemala), numero\_documento (opcional, hasta 60), estado (borrador, confirmada, anulada), total (con IVA), confirmada\_en, anulada\_en | proveedor; usuario = `creado_por`; índices en numero, proveedor\_id y fecha |
+| `compra_detalles` | cantidad (1 a 9 999), costo\_unitario (> 0, con IVA), subtotal (= cantidad × costo, con `CHECK`) | compra, variante; una sola línea por talla (índice único compra + variante); las de un borrador se borran al quitarlas, porque aún no movieron inventario |
+
+Los movimientos de una compra (al confirmarla y al anularla) guardan `compra_id`; la base lo exige con un `CHECK` para los tipos compra y anulación. Cuando lleguen las ventas anuladas, ese `CHECK` se amplía en su migración.
 
 ### Clientes, ventas y pagos
 

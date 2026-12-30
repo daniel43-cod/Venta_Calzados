@@ -69,7 +69,11 @@ export const AJUSTE_CANTIDAD_MAXIMA = 9_999
 /** MovimientoInventario.MotivoLongitudMaxima. */
 export const MOTIVO_LONGITUD_MAXIMA = 250
 
-// Compras (Zapateria.Domain/Compras/Proveedor.cs)
+// Compras (Zapateria.Domain/Compras/Proveedor.cs y Compra.cs)
 export const PROVEEDOR_NOMBRE_LONGITUD_MAXIMA = 120
 export const CORREO_LONGITUD_MAXIMA = 254
 export const DIRECCION_LONGITUD_MAXIMA = 250
+/** Compra.NumeroDocumentoLongitudMaxima: número de factura o envío del proveedor. */
+export const NUMERO_DOCUMENTO_LONGITUD_MAXIMA = 60
+/** Compra.CantidadMaximaPorTalla. */
+export const COMPRA_CANTIDAD_MAXIMA = 9_999

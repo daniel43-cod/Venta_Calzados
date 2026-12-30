@@ -11,6 +11,7 @@ export const Permisos = {
   InventarioAjustar: 'inventario.ajustar',
   InventarioVerCostos: 'inventario.ver_costos',
   ComprasGestionar: 'compras.gestionar',
+  ComprasAnular: 'compras.anular',
 } as const
 
 export type Permiso = (typeof Permisos)[keyof typeof Permisos]
