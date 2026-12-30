@@ -27,14 +27,14 @@ public sealed class Existencia : Entidad
     /// Entran pares de una compra: nuevo costo = (pares × costo actual + pares comprados × costo de compra) ÷ total.
     /// Con 0 pares el costo pasa a ser el de la compra.
     /// </summary>
-    public void EntrarPorCompra(int cantidad, decimal costoUnitario)
+    public void EntrarPorCompra(int cantidad, decimal costoUnitario, long compraId)
     {
         ExigirCantidad(cantidad);
         ExigirCosto(costoUnitario);
 
         var total = Cantidad + cantidad;
         CostoPromedio = Redondear(((Cantidad * CostoPromedio) + (cantidad * costoUnitario)) / total);
-        Anotar(TipoMovimiento.Compra, cantidad, costoUnitario, motivo: null);
+        Anotar(TipoMovimiento.Compra, cantidad, costoUnitario, motivo: null, compraId);
     }
 
     /// <summary>
@@ -91,7 +91,7 @@ public sealed class Existencia : Entidad
     /// no cambia nada (decisión del dueño: no se anula). Si no queda ningún par, o la cuenta no da un costo mayor
     /// que cero (pasa cuando hubo ventas entre medio), el promedio se queda como estaba.
     /// </summary>
-    public Resultado RevertirCompra(int cantidad, decimal costoUnitario)
+    public Resultado RevertirCompra(int cantidad, decimal costoUnitario, long compraId)
     {
         ExigirCantidad(cantidad);
         ExigirCosto(costoUnitario);
@@ -107,7 +107,7 @@ public sealed class Existencia : Entidad
             CostoPromedio = costo > 0 ? Redondear(costo) : CostoPromedio;
         }
 
-        Anotar(TipoMovimiento.Anulacion, -cantidad, costoUnitario, motivo: null);
+        Anotar(TipoMovimiento.Anulacion, -cantidad, costoUnitario, motivo: null, compraId);
         return Resultado.Exito();
     }
 
@@ -119,10 +119,10 @@ public sealed class Existencia : Entidad
         return nuevos;
     }
 
-    private void Anotar(TipoMovimiento tipo, int cantidadConSigno, decimal costoUnitario, string? motivo)
+    private void Anotar(TipoMovimiento tipo, int cantidadConSigno, decimal costoUnitario, string? motivo, long? compraId = null)
     {
         Cantidad += cantidadConSigno;
-        _movimientosNuevos.Add(new MovimientoInventario(ProductoVarianteId, tipo, cantidadConSigno, costoUnitario, Cantidad, motivo));
+        _movimientosNuevos.Add(new MovimientoInventario(ProductoVarianteId, tipo, cantidadConSigno, costoUnitario, Cantidad, motivo, compraId));
     }
 
     private static decimal Redondear(decimal monto) => decimal.Round(monto, Dinero.Escala, MidpointRounding.AwayFromZero);

@@ -5,6 +5,7 @@ using Zapateria.Application.Catalogo.Basicos;
 using Zapateria.Application.Catalogo.Imagenes;
 using Zapateria.Application.Catalogo.Productos;
 using Zapateria.Application.Compras.Proveedores;
+using Zapateria.Application.Compras.Registro;
 using Zapateria.Application.Inventario;
 using Zapateria.Application.Usuarios;
 using Zapateria.Application.Usuarios.Autenticacion;
@@ -45,6 +46,11 @@ public static class DependencyInjection
 
         // Compras
         services.AddScoped<GestionProveedores>();
+        services.AddScoped<ConsultasCompras>();
+        services.AddScoped<TallasParaCompra>();
+        services.AddScoped<GestionCompras>();
+        services.AddScoped<ConfirmarCompra>();
+        services.AddScoped<AnularCompra>();
 
         // Autenticación y autorización
         services.AddSingleton<CacheActores>();

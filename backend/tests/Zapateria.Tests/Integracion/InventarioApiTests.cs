@@ -5,6 +5,7 @@ using Zapateria.Application.Comun;
 using Zapateria.Application.Inventario;
 using Zapateria.Application.Usuarios.Roles;
 using Zapateria.Domain.Catalogo;
+using Zapateria.Domain.Compras;
 using Zapateria.Domain.Inventario;
 using Zapateria.Domain.Seguridad;
 
@@ -252,22 +253,36 @@ public class InventarioApiTests(PostgresFixture postgres, RustfsFixture rustfs) 
         await ConDbAsync(db => db.Database.ExecuteSqlRawAsync(
             "UPDATE existencias SET cantidad = {0}, costo_promedio = {1} WHERE producto_variante_id = {2}",
             [pares, costo, varianteId], CancellationToken));
+        var compraId = await CompraDePruebaAsync();
         // Antes que el reloj de la API: lo que registre la prueba después queda como más reciente.
-        await RegistrarMovimientoAsync(varianteId, TipoMovimiento.Compra, pares, costo, pares, null, Reloj.GetUtcNow().UtcDateTime.AddMinutes(-1));
+        await RegistrarMovimientoAsync(
+            varianteId, TipoMovimiento.Compra, pares, costo, pares, null, Reloj.GetUtcNow().UtcDateTime.AddMinutes(-1), compraId);
         return varianteId;
     }
 
+    /// <summary>Cada movimiento de compra apunta a una compra real (lo exige la base); su estado no importa aquí.</summary>
+    private Task<long> CompraDePruebaAsync() =>
+        ConDbAsync(async db =>
+        {
+            var proveedor = await db.Proveedores.FirstOrDefaultAsync(CancellationToken)
+                ?? new Proveedor(new DatosProveedor("Distribuidora Central", null, null, null, null));
+            var compra = Compra.Crear(new DatosCompra(new DateOnly(2026, 1, 5), null), proveedor, DateOnly.MaxValue).Valor;
+            db.Compras.Add(compra);
+            await db.SaveChangesAsync(CancellationToken);
+            return compra.Id;
+        });
+
     private Task RegistrarMovimientoAsync(
-        long varianteId, TipoMovimiento tipo, int cantidad, decimal costo, int despues, string? motivo, DateTime fecha) =>
+        long varianteId, TipoMovimiento tipo, int cantidad, decimal costo, int despues, string? motivo, DateTime fecha, long? compraId = null) =>
         ConDbAsync(async db =>
         {
             var dueno = await db.Usuarios.Where(u => u.NombreUsuario == UsuarioSuperadmin).Select(u => u.Id).SingleAsync(CancellationToken);
             await db.Database.ExecuteSqlRawAsync(
                 """
-                INSERT INTO movimientos_inventario (producto_variante_id, tipo, cantidad, costo_unitario, existencia_despues, motivo, creado_en, creado_por)
-                VALUES ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7})
+                INSERT INTO movimientos_inventario (producto_variante_id, tipo, cantidad, costo_unitario, existencia_despues, motivo, creado_en, creado_por, compra_id)
+                VALUES ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, {8})
                 """,
-                [varianteId, tipo.ToString().ToLowerInvariant(), cantidad, costo, despues, motivo!, fecha, dueno],
+                [varianteId, tipo.ToString().ToLowerInvariant(), cantidad, costo, despues, motivo!, fecha, dueno, compraId!],
                 CancellationToken);
         });
 }

@@ -15,8 +15,10 @@ public sealed class MovimientoInventario : Entidad
     {
     }
 
-    internal MovimientoInventario(long productoVarianteId, TipoMovimiento tipo, int cantidad, decimal costoUnitario, int existenciaDespues, string? motivo)
+    internal MovimientoInventario(
+        long productoVarianteId, TipoMovimiento tipo, int cantidad, decimal costoUnitario, int existenciaDespues, string? motivo, long? compraId)
     {
+        CompraId = compraId;
         ProductoVarianteId = productoVarianteId;
         Tipo = tipo;
         Cantidad = cantidad;
@@ -38,4 +40,7 @@ public sealed class MovimientoInventario : Entidad
     public int ExistenciaDespues { get; private set; }
 
     public string? Motivo { get; private set; }
+
+    /// <summary>La compra que lo originó (al confirmarla o anularla); vacío en ajustes. Cada documento tiene su propia columna.</summary>
+    public long? CompraId { get; private set; }
 }

@@ -5,6 +5,8 @@ namespace Zapateria.Tests.Dominio.Inventario;
 
 public class ExistenciaTests
 {
+    private const long CompraId = 7;
+
     [Fact]
     public void Nace_en_cero_y_sin_costo_junto_con_la_talla()
     {
@@ -20,7 +22,7 @@ public class ExistenciaTests
     {
         var existencia = ExistenciaNueva();
 
-        existencia.EntrarPorCompra(5, 80m);
+        existencia.EntrarPorCompra(5, 80m, CompraId);
 
         Assert.Equal(5, existencia.Cantidad);
         Assert.Equal(80m, existencia.CostoPromedio);
@@ -30,9 +32,9 @@ public class ExistenciaTests
     public void Las_compras_siguientes_ponderan_el_costo_por_cantidad()
     {
         var existencia = ExistenciaNueva();
-        existencia.EntrarPorCompra(5, 80m);
+        existencia.EntrarPorCompra(5, 80m, CompraId);
 
-        existencia.EntrarPorCompra(5, 120m); // (5 × 80 + 5 × 120) ÷ 10
+        existencia.EntrarPorCompra(5, 120m, CompraId); // (5 × 80 + 5 × 120) ÷ 10
 
         Assert.Equal(10, existencia.Cantidad);
         Assert.Equal(100m, existencia.CostoPromedio);
@@ -42,14 +44,14 @@ public class ExistenciaTests
     public void El_promedio_se_redondea_a_centavos_y_la_mitad_hacia_arriba()
     {
         var existencia = ExistenciaNueva();
-        existencia.EntrarPorCompra(1, 100m);
+        existencia.EntrarPorCompra(1, 100m, CompraId);
 
-        existencia.EntrarPorCompra(2, 100.01m); // 300.02 ÷ 3 = 100.00666…
+        existencia.EntrarPorCompra(2, 100.01m, CompraId); // 300.02 ÷ 3 = 100.00666…
         Assert.Equal(100.01m, existencia.CostoPromedio);
 
         var otra = ExistenciaNueva();
-        otra.EntrarPorCompra(1, 0.01m);
-        otra.EntrarPorCompra(1, 0.02m); // 0.015 → 0.02
+        otra.EntrarPorCompra(1, 0.01m, CompraId);
+        otra.EntrarPorCompra(1, 0.02m, CompraId); // 0.015 → 0.02
         Assert.Equal(0.02m, otra.CostoPromedio);
     }
 
@@ -177,11 +179,11 @@ public class ExistenciaTests
     public void Anular_una_compra_saca_sus_pares_y_quita_su_costo_del_promedio()
     {
         var existencia = ExistenciaNueva();
-        existencia.EntrarPorCompra(5, 80m);
-        existencia.EntrarPorCompra(5, 120m);
+        existencia.EntrarPorCompra(5, 80m, CompraId);
+        existencia.EntrarPorCompra(5, 120m, CompraId);
         existencia.TomarMovimientosNuevos();
 
-        var resultado = existencia.RevertirCompra(5, 120m); // (10 × 100 − 5 × 120) ÷ 5
+        var resultado = existencia.RevertirCompra(5, 120m, CompraId); // (10 × 100 − 5 × 120) ÷ 5
 
         Assert.True(resultado.EsExito);
         Assert.Equal((5, 80m), (existencia.Cantidad, existencia.CostoPromedio));
@@ -196,7 +198,7 @@ public class ExistenciaTests
         existencia.Salir(TipoMovimiento.Ajuste, 2, null);
         existencia.TomarMovimientosNuevos();
 
-        var resultado = existencia.RevertirCompra(5, 100m);
+        var resultado = existencia.RevertirCompra(5, 100m, CompraId);
 
         Assert.Equal(ErroresInventario.CodigoExistenciaInsuficiente, resultado.Error?.Codigo);
         Assert.Equal((3, 100m), (existencia.Cantidad, existencia.CostoPromedio));
@@ -208,7 +210,7 @@ public class ExistenciaTests
     {
         var existencia = ConPares(5, 100m);
 
-        existencia.RevertirCompra(5, 100m);
+        existencia.RevertirCompra(5, 100m, CompraId);
 
         Assert.Equal((0, 100m), (existencia.Cantidad, existencia.CostoPromedio));
     }
@@ -218,11 +220,11 @@ public class ExistenciaTests
     {
         // 10 pares a 100; salen 4; se anula una compra de 5 a 120: (6 × 100 − 5 × 120) ÷ 1 = 0.
         var existencia = ExistenciaNueva();
-        existencia.EntrarPorCompra(5, 80m);
-        existencia.EntrarPorCompra(5, 120m);
+        existencia.EntrarPorCompra(5, 80m, CompraId);
+        existencia.EntrarPorCompra(5, 120m, CompraId);
         existencia.Salir(TipoMovimiento.Ajuste, 4, null);
 
-        existencia.RevertirCompra(5, 120m);
+        existencia.RevertirCompra(5, 120m, CompraId);
 
         Assert.Equal((1, 100m), (existencia.Cantidad, existencia.CostoPromedio));
     }
@@ -231,7 +233,7 @@ public class ExistenciaTests
     public void Cada_cambio_anota_un_movimiento_y_se_entregan_una_sola_vez()
     {
         var existencia = ExistenciaNueva();
-        existencia.EntrarPorCompra(3, 90m);
+        existencia.EntrarPorCompra(3, 90m, CompraId);
         existencia.Salir(TipoMovimiento.Ajuste, 1, null);
 
         var movimientos = existencia.TomarMovimientosNuevos();
@@ -248,11 +250,11 @@ public class ExistenciaTests
     {
         var existencia = ConPares(5, 100m);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => existencia.EntrarPorCompra(cantidad, 100m));
+        Assert.Throws<ArgumentOutOfRangeException>(() => existencia.EntrarPorCompra(cantidad, 100m, CompraId));
         Assert.Throws<ArgumentOutOfRangeException>(() => existencia.Salir(TipoMovimiento.Ajuste, cantidad, null));
         Assert.Throws<ArgumentOutOfRangeException>(() => existencia.Ajustar(TipoAjuste.Entrada, cantidad, "Motivo"));
         Assert.Throws<ArgumentOutOfRangeException>(() => existencia.Ajustar(TipoAjuste.Salida, cantidad, "Motivo"));
-        Assert.Throws<ArgumentOutOfRangeException>(() => existencia.RevertirCompra(cantidad, 100m));
+        Assert.Throws<ArgumentOutOfRangeException>(() => existencia.RevertirCompra(cantidad, 100m, CompraId));
     }
 
     [Theory]
@@ -263,7 +265,7 @@ public class ExistenciaTests
     {
         var existencia = ExistenciaNueva();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => existencia.EntrarPorCompra(1, decimal.Parse(costo, System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => existencia.EntrarPorCompra(1, decimal.Parse(costo, System.Globalization.CultureInfo.InvariantCulture), CompraId));
     }
 
     /// <summary>La existencia de una talla recién creada, como la crea el catálogo.</summary>
@@ -281,7 +283,7 @@ public class ExistenciaTests
     private static Existencia ConPares(int cantidad, decimal costo)
     {
         var existencia = ExistenciaNueva();
-        existencia.EntrarPorCompra(cantidad, costo);
+        existencia.EntrarPorCompra(cantidad, costo, CompraId);
         existencia.TomarMovimientosNuevos();
         return existencia;
     }

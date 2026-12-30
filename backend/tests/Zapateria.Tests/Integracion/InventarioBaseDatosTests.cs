@@ -5,6 +5,7 @@ using Zapateria.Application.Abstracciones;
 using Zapateria.Application.Inventario;
 using Zapateria.Domain.Catalogo;
 using Zapateria.Domain.Common;
+using Zapateria.Domain.Compras;
 using Zapateria.Domain.Inventario;
 
 namespace Zapateria.Tests.Integracion;
@@ -18,6 +19,9 @@ public class InventarioBaseDatosTests(PostgresFixture postgres) : BaseDePrueba(p
     private const string SqlStateRestriccion = "23001"; // restrict_violation, la que lanza el trigger
     private const string SqlStateNoNulo = "23502";
     private static readonly TimeSpan EsperaParaQueLaSegundaLlegueAlBloqueo = TimeSpan.FromMilliseconds(300);
+
+    /// <summary>Compra en borrador a la que apuntan los movimientos de compra (la base exige que exista).</summary>
+    private long _compraId;
 
     [Fact]
     public async Task Cada_talla_nueva_nace_con_existencia_en_cero()
@@ -68,7 +72,7 @@ public class InventarioBaseDatosTests(PostgresFixture postgres) : BaseDePrueba(p
         {
             var bloqueadas = await inventario.BloquearAsync([varianteId], CancellationToken);
             var existencia = bloqueadas.Valor.De(varianteId);
-            existencia.EntrarPorCompra(5, 300m); // cambio que no debe quedar
+            existencia.EntrarPorCompra(5, 300m, _compraId); // cambio que no debe quedar
             var salida = existencia.Salir(TipoMovimiento.Ajuste, 10, "Pares dañados");
             return salida.EsFalla ? salida.Error : true;
         });
@@ -174,6 +178,22 @@ public class InventarioBaseDatosTests(PostgresFixture postgres) : BaseDePrueba(p
         Assert.Equal("ix_existencias_producto_variante_id", error.ConstraintName);
     }
 
+    [Fact]
+    public async Task La_base_rechaza_un_movimiento_de_compra_sin_su_compra()
+    {
+        var varianteId = await PrepararTallaAsync();
+        var usuarioId = await ActuarComoSuperadminAsync();
+
+        var error = await ConDbAsync(db => Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync(
+            """
+            INSERT INTO movimientos_inventario (producto_variante_id, tipo, cantidad, costo_unitario, existencia_despues, creado_en, creado_por)
+            VALUES ({0}, 'compra', 3, 100, 3, now(), {1})
+            """,
+            [varianteId, usuarioId], CancellationToken)));
+
+        Assert.Equal("ck_movimientos_inventario_compra_id", error.ConstraintName);
+    }
+
     private static Resultado<bool> SacarUnPar(Existencia existencia)
     {
         var salida = existencia.Salir(TipoMovimiento.Ajuste, 1, "Par de exhibición dañado");
@@ -189,7 +209,7 @@ public class InventarioBaseDatosTests(PostgresFixture postgres) : BaseDePrueba(p
                 return bloqueadas.Error;
             }
 
-            bloqueadas.Valor.De(varianteId).EntrarPorCompra(cantidad, costo);
+            bloqueadas.Valor.De(varianteId).EntrarPorCompra(cantidad, costo, _compraId);
             return true;
         });
 
@@ -219,7 +239,10 @@ public class InventarioBaseDatosTests(PostgresFixture postgres) : BaseDePrueba(p
             producto.AgregarVariantes([new DatosVariante(talla, "RX-40", null, null, 450m, 1, Medidas.Ninguna)]);
 
             db.Productos.Add(producto);
+            var compra = Compra.Crear(new DatosCompra(new DateOnly(2026, 1, 5), null), new Proveedor(new DatosProveedor("Distribuidora Central", null, null, null, null)), DateOnly.MaxValue).Valor;
+            db.Compras.Add(compra);
             await db.SaveChangesAsync(CancellationToken);
+            _compraId = compra.Id;
             return producto.Variantes.Single().Id;
         });
     }

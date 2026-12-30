@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<IZapateriaDbContext>(proveedor => proveedor.GetRequiredService<ZapateriaDbContext>());
         services.AddScoped<ICorrelativoCodigosBarras, CorrelativoCodigosBarras>();
         services.AddScoped<IBloqueoExistencias, BloqueoExistencias>();
+        services.AddScoped<IBloqueoCompras, BloqueoCompras>();
 
         services.AddSingleton<IHasherContrasenas, HasherContrasenas>();
         services.AddSingleton<IGeneradorTokens, GeneradorTokens>();

@@ -36,6 +36,7 @@ public static class Permisos
     public const string InventarioVerCostos = "inventario.ver_costos";
 
     public const string ComprasGestionar = "compras.gestionar";
+    public const string ComprasAnular = "compras.anular";
 
     public const string VentasCrear = "ventas.crear";
     public const string VentasVer = "ventas.ver";
@@ -59,6 +60,7 @@ public static class Permisos
         new(InventarioAjustar, ModulosPermiso.Inventario, "Registrar ajustes de inventario (conteos y mermas)"),
         new(InventarioVerCostos, ModulosPermiso.Inventario, "Ver el costo promedio de cada talla y el costo de cada movimiento"),
         new(ComprasGestionar, ModulosPermiso.Compras, "Registrar compras a proveedores y gestionar proveedores"),
+        new(ComprasAnular, ModulosPermiso.Compras, "Anular compras confirmadas (saca sus pares del inventario)"),
         new(VentasCrear, ModulosPermiso.Ventas, "Registrar ventas en el punto de venta"),
         new(VentasVer, ModulosPermiso.Ventas, "Ver ventas y su detalle"),
         new(VentasAnular, ModulosPermiso.Ventas, "Anular ventas y registrar devoluciones"),
