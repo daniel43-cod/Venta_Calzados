@@ -2,6 +2,7 @@
 # - PostgreSQL en el puerto 5433 (el 5432 suele estar ocupado por un PostgreSQL instalado en Windows).
 # - RustFS (compatible con S3) para las fotos: API en el 9000 y consola web en el 9001.
 #   Reemplaza a MinIO, que dejó de publicar imágenes de Docker. En producción se usa Amazon S3.
+# Las claves salen del archivo .env (no se sube a git): cópialo de .env.example y pon las tuyas.
 services:
   db:
     image: postgres:17
@@ -9,7 +10,7 @@ services:
     environment:
       POSTGRES_DB: zapateria
       POSTGRES_USER: zapateria
-      POSTGRES_PASSWORD: zapateria_dev
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env (cópialo de .env.example)}
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
@@ -20,7 +21,7 @@ services:
     container_name: zapateria-almacen
     environment:
       RUSTFS_ACCESS_KEY: zapateria
-      RUSTFS_SECRET_KEY: zapateria_dev_rustfs
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?Falta RUSTFS_SECRET_KEY en .env (cópialo de .env.example)}
       RUSTFS_CONSOLE_ENABLE: "true"
     ports:
       - "127.0.0.1:9000:9000"   # API S3

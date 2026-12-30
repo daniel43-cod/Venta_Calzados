@@ -21,7 +21,7 @@ public static class DependencyInjection
         var conexion = configuration.GetConnectionString("Zapateria");
         if (string.IsNullOrWhiteSpace(conexion))
         {
-            throw new InvalidOperationException("Falta la cadena de conexión 'Zapateria' (ConnectionStrings:Zapateria).");
+            throw new InvalidOperationException("Falta la cadena de conexión 'Zapateria' (ConnectionStrings:Zapateria). En desarrollo va en user-secrets: ver el README.");
         }
 
         services.AddSingleton(TimeProvider.System);
