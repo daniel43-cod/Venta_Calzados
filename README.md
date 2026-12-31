@@ -32,14 +32,21 @@ y no se pierden al apagar los contenedores.
 | PostgreSQL 17 | 5433 | Base de datos (el 5432 suele estar ocupado por un PostgreSQL instalado en Windows) |
 | RustFS | 9000 (S3) y 9001 (consola web) | Fotos de productos. Es compatible con S3, así que el código es el mismo que con Amazon S3 en producción |
 
-RustFS reemplaza a MinIO, que dejó de publicar imágenes de Docker. Las credenciales locales de ambos están en
-`docker-compose.dev.yml` y `appsettings.Development.json`: solo sirven en tu PC. El bucket `zapateria-dev` se crea
-solo la primera vez que arranca la API. Para ver las fotos subidas, abre la consola en http://localhost:9001
-(usuario `zapateria`, contraseña `zapateria_dev_rustfs`).
+RustFS reemplaza a MinIO, que dejó de publicar imágenes de Docker. El bucket `zapateria-dev` se crea solo la primera
+vez que arranca la API.
+
+Las claves de los contenedores van en un archivo `.env` en la raíz del repositorio, que **no se sube a git**. Créalo
+copiando la plantilla y cambia los dos valores por claves tuyas (solo sirven en tu PC; nunca las uses en producción):
 
 ```bash
+cp .env.example .env      # en PowerShell: Copy-Item .env.example .env
 docker compose -f docker-compose.dev.yml up -d
 ```
+
+Si falta el `.env`, Docker Compose se detiene y dice qué clave falta. PostgreSQL solo toma `POSTGRES_PASSWORD` al crear
+su volumen la primera vez: si después la cambias en `.env`, cámbiala también dentro de la base (`ALTER USER zapateria
+PASSWORD '...'`). Para ver las fotos subidas, abre la consola en http://localhost:9001 (usuario `zapateria` y la
+`RUSTFS_SECRET_KEY` de tu `.env`).
 
 ### 2. Secretos de desarrollo (user-secrets)
 
@@ -53,6 +60,13 @@ dotnet user-secrets set "Superadmin:Apellido" "Apellido" --project src/Zapateria
 dotnet user-secrets set "Superadmin:Telefono" "55551234" --project src/Zapateria.Api        # 8 dígitos, solo números
 dotnet user-secrets set "Superadmin:Usuario" "nombre.usuario" --project src/Zapateria.Api   # 3 a 30: letras sin tildes, números, punto o guion bajo
 dotnet user-secrets set "Superadmin:Contrasena" "una-contrasena-segura" --project src/Zapateria.Api  # mínimo 8 caracteres
+```
+
+Conexión a la base y clave del almacén de fotos, con las mismas claves de tu `.env`:
+
+```bash
+dotnet user-secrets set "ConnectionStrings:Zapateria" "Host=localhost;Port=5433;Database=zapateria;Username=zapateria;Password=TU_POSTGRES_PASSWORD" --project src/Zapateria.Api
+dotnet user-secrets set "Almacenamiento:ClaveSecreta" "TU_RUSTFS_SECRET_KEY" --project src/Zapateria.Api
 ```
 
 Clave para firmar los tokens de sesión (JWT), de al menos 32 caracteres. Genérala al azar; no hace falta verla ni anotarla:
